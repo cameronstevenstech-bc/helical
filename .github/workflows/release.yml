@@ -117,7 +117,7 @@ jobs:
           for os in windows linux macos; do (cd installers/$os && zip -q -j ../../release/helical-installers-$os-$V.zip *); done
           (cd release && sha256sum helical-*.zip > SHA256SUMS.txt && cat SHA256SUMS.txt)
       - name: Build provenance (proves these files were built by this workflow)
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with: { subject-path: 'release/helical-*.zip' }
       - uses: actions/upload-artifact@v4
         with: { name: release, path: release/*, if-no-files-found: error }
