@@ -95,9 +95,9 @@ jobs:
           go install golang.org/x/vuln/cmd/govulncheck@latest
           chmod +x ./*.sh packaging/*.sh packaging/*.command
           (cd native && go mod tidy)
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: browser, path: dist }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { pattern: 'native-*', merge-multiple: true, path: native/dist }
       - name: Checksums for the programs
         run: |
@@ -130,7 +130,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: release, path: release }
       - name: Create the release
         env:
