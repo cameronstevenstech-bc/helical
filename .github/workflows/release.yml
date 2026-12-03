@@ -32,7 +32,7 @@ jobs:
           chmod +x ./*.sh
           V="${RAW#v}"
           ./build.sh -v "$V"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: browser, path: dist/*, if-no-files-found: error }
 
   native-linux:
@@ -54,7 +54,7 @@ jobs:
           chmod +x ./*.sh
           V="${RAW#v}"
           ./build.sh -v "$V" ${{ matrix.flags }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: "native-${{ matrix.name }}", path: "${{ matrix.keep }}", if-no-files-found: error }
 
   native-macos:
@@ -69,7 +69,7 @@ jobs:
           chmod +x ./*.sh
           V="${RAW#v}"
           ./build.sh -v "$V" -s
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: native-macos
           path: |
@@ -119,7 +119,7 @@ jobs:
       - name: Build provenance (proves these files were built by this workflow)
         uses: actions/attest-build-provenance@v2
         with: { subject-path: 'release/helical-*.zip' }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: release, path: release/*, if-no-files-found: error }
 
   publish:
