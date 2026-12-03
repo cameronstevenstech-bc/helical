@@ -24,7 +24,7 @@ jobs:
   browser:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with: { go-version: stable, cache: false }
       - name: Build the browser version for every platform (runs vet and tests)
@@ -43,7 +43,7 @@ jobs:
           - { os: ubuntu-24.04-arm, name: linux-arm64, flags: '-s', keep: 'native/dist/helical-native-linux-*' }
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with: { go-version: stable, cache: false }
       - name: Build dependencies
@@ -60,7 +60,7 @@ jobs:
   native-macos:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with: { go-version: stable, cache: false }
       - name: Build the native version for macOS (Apple silicon and Intel)
@@ -85,7 +85,7 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with: { go-version: stable, cache: false }
       - name: Tools
@@ -129,7 +129,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v4
         with: { name: release, path: release }
       - name: Create the release
