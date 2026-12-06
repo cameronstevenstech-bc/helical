@@ -13,5 +13,5 @@ esac
 cp -R "$APP" "$dest/" || { echo "Copy failed."; read -r -p "Press Return to close."; exit 1; }
 xattr -dr com.apple.quarantine "$dest/$APP" 2>/dev/null || true
 echo "Installed in $dest."
-echo "If macOS says it cannot verify the app the first time, right-click it in Finder and choose Open."
+echo "If macOS says it cannot verify the app the first time: System Settings > Privacy & Security > Open Anyway (macOS 14 or older: right-click it in Finder and choose Open)."
 if [ -z "$HELICAL_APPS_DIR" ]; then open "$dest/$APP"; fi

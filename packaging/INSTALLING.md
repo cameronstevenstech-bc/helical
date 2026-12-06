@@ -22,4 +22,4 @@ Windows SmartScreen may warn about an unsigned program from an unknown publisher
 
 ## macOS (browser build)
 
-Unpack the zip for your Mac (Apple silicon = `arm64`, Intel = `amd64`) and double-click **Install Helical.command**. It copies the app to Applications. The app is not signed by Apple: the first time, right-click it in Finder and choose **Open**. Double-click **Uninstall Helical.command** to remove it.
+Unpack the zip for your Mac (Apple silicon = `arm64`, Intel = `amd64`) and double-click **Install Helical.command**. It copies the app to Applications. The installer and the app are not signed by Apple. The first time, macOS blocks it: open **System Settings → Privacy & Security**, scroll down to Security, click **Open Anyway** and confirm. On macOS 14 or older, right-click it and choose **Open** instead. Double-click **Uninstall Helical.command** to remove it.

@@ -33,7 +33,7 @@ Requires Go 1.22+. The first build needs network access to fetch modules; `go mo
   (Debian/Ubuntu: `libgl1-mesa-dev xorg-dev`). The binary is a single file and only needs the normal system
   libraries at run time (X11 or XWayland, and an OpenGL driver, which every desktop has).
 - **macOS**: build on a Mac (Xcode command line tools). `build.sh` also produces `.app` bundle zips for arm64 and amd64.
-  The app is unsigned: first launch needs right-click → Open.
+  The app is unsigned: the first time, open System Settings → Privacy & Security and click Open Anyway (macOS 14 or older: right-click → Open).
 - `ci/native-build.yml` is a GitHub Actions template that builds every platform on its own runner.
 
 Tests: `go test ./...`. Because Ebitengine initialises the windowing system at start-up, run them on a headless

@@ -2,6 +2,10 @@
 
 All notable changes, newest first. The same list is kept in `ROADMAP.md` under "Done recently". Versions before 0.10.0 were prototypes and are not listed.
 
+## 1.0.0-rc.2 (release candidate)
+
+Fixes only. The native build's image, text and Windows system libraries (`golang.org/x/image`, `golang.org/x/text`, `golang.org/x/sys`) are updated past known vulnerabilities that the release check found (crashes or runaway memory on crafted TIFF, BMP, WebP and font files, and on crafted text); Ebitengine itself is unchanged. The macOS instructions now describe Privacy & Security → Open Anyway, since macOS 15 no longer offers right-click → Open for unsigned apps. The GitHub workflows install the ALSA headers the native build needs.
+
 ## 1.0.0-rc.1 (release candidate)
 
 The feature set is frozen at this point; only fixes follow until 1.0.0. New since beta.7: the two true ends of the helix strand are rounded in both builds.

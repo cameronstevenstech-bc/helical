@@ -43,7 +43,7 @@ default browser; use the **Quit** button (top right) to stop it in that case.
 | Platform | Double-click launch |
 |---|---|
 | Windows | run `helical-windows-<arch>.exe`; the console window hides itself when started from Explorer |
-| macOS | unzip `helical-macos-<arch>-app.zip` and open `Helical Browser Desktop.app` (no Dock icon of its own, no Terminal). Unsigned: first time, right-click → Open, or `xattr -dr com.apple.quarantine "Helical Browser Desktop.app"` |
+| macOS | unzip `helical-macos-<arch>-app.zip` and open `Helical Browser Desktop.app` (no Dock icon of its own, no Terminal). Unsigned: the first time, macOS blocks it; open System Settings → Privacy & Security, click Open Anyway and confirm (macOS 14 or older: right-click → Open), or `xattr -dr com.apple.quarantine "Helical Browser Desktop.app"` |
 | Linux | run the binary, or copy `packaging/helical.desktop` to `~/.local/share/applications/` with `helical` on your `PATH` |
 
 Command line:
