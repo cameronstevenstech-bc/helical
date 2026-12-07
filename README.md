@@ -1,11 +1,21 @@
 # Helical Browser Desktop (`helical`)
 
-A local file browser prototype that shows the current folder as a 3D **helix**. Folders and files sit on a coil
+A local file browser that shows the current folder as a 3D **helix**. Folders and files sit on a coil
 wound around a vertical trunk, and the coil spins as you scroll. Click a folder to enter it; click a file to open it
 with the OS default app. One Go binary, standard library only, no cgo, no external web requests (works offline).
 It runs as a **standalone desktop app** on Linux, Windows and macOS: no installer, runtime or server to set up.
 
-> **Prototype status.** AI-generated code (built with Claude by csTechnologies). It is an independent personal project, provided as is; review it before relying on it.
+> **Status: release candidate for 1.0.** AI-generated code (built with Claude by csTechnologies). It is an independent personal project, provided as is; review it before relying on it. Planned next (servers over SFTP and FTPS, duplicate detection, and more) is in [`ROADMAP.md`](ROADMAP.md).
+
+## See it in action
+
+[![Helical Browser Desktop: video tour](https://i.ytimg.com/vi/2PTZAUwI3I8/hqdefault.jpg)](https://youtu.be/2PTZAUwI3I8) [![Helical Browser Desktop: video tour](https://i.ytimg.com/vi/gZ7YTDZyekI/hqdefault.jpg)](https://youtu.be/gZ7YTDZyekI)
+
+- [Video tour](https://youtu.be/2PTZAUwI3I8)
+- [Another video tour](https://youtu.be/gZ7YTDZyekI)
+- [The Short](https://youtube.com/shorts/rI_poArw-Co)
+
+The videos show 1.0.0-rc.1, which looks and works the same as the current release.
 
 ## Download
 
@@ -23,8 +33,8 @@ See `native/README.md`. It trades the "standard library only" rule for one third
 Requires Go 1.22+.
 
 ```sh
-./build.sh -v 1.0.0-rc.1        # bash: -v version, -s skips tests
-pwsh ./build.ps1 -Version 0.6.0 [-SkipTests]   # PowerShell 7, any OS
+./build.sh -v 1.0.0-rc.2        # bash: -v version, -s skips tests
+pwsh ./build.ps1 -Version 1.0.0-rc.2 [-SkipTests]   # PowerShell 7, any OS
 ```
 
 Both run `go vet` and `go test`, then for windows/linux/darwin × amd64/arm64 run `go vet` for that target and
@@ -287,5 +297,4 @@ the full NDJSON stream over `httptest`; the app-window command line (via a stand
 
 ## Next ideas
 
-Previews in the native build (needs audio and PDF libraries); video; spreadsheet and slide previews; Search across the index; export the stats as CSV; a size-by-type treemap view; selectable multi-file actions;
-configurable block list; Authenticode/notarized releases; a real logo and icon set; keyboard-accessible alternative list view.
+See [`ROADMAP.md`](ROADMAP.md). In short: 1.1 adds servers (SFTP first, then FTPS), Send by E-mail and duplicate detection; signed Windows and macOS releases remain an aim.
