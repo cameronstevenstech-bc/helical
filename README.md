@@ -9,11 +9,11 @@ It runs as a **standalone desktop app** on Linux, Windows and macOS: no installe
 
 ## See it in action
 
-[![Helical Browser Desktop: video tour](https://i.ytimg.com/vi/2PTZAUwI3I8/hqdefault.jpg)](https://youtu.be/2PTZAUwI3I8) [![Helical Browser Desktop: video tour](https://i.ytimg.com/vi/gZ7YTDZyekI/hqdefault.jpg)](https://youtu.be/gZ7YTDZyekI)
+[![Helical Browser Desktop: brief tour](https://i.ytimg.com/vi/2PTZAUwI3I8/hqdefault.jpg)](https://youtu.be/2PTZAUwI3I8) [![Helical Browser Desktop: full tour](https://i.ytimg.com/vi/gZ7YTDZyekI/hqdefault.jpg)](https://youtu.be/gZ7YTDZyekI)
 
-- [Video tour](https://youtu.be/2PTZAUwI3I8)
-- [Another video tour](https://youtu.be/gZ7YTDZyekI)
-- [The Short](https://youtube.com/shorts/rI_poArw-Co)
+- [Brief tour](https://youtu.be/2PTZAUwI3I8)
+- [Full tour](https://youtu.be/gZ7YTDZyekI)
+- [YouTube Short](https://youtube.com/shorts/rI_poArw-Co)
 
 The videos show 1.0.0-rc.1, which looks and works the same as the current release.
 
