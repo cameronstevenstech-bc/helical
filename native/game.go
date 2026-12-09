@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"image/color"
 	"math"
 	"os"
 	"path/filepath"
@@ -27,6 +28,7 @@ type box struct {
 }
 
 type loadMsg struct {
+	path   string // what was asked for (to retry after logging in to a server)
 	seq    int
 	resp   *listResp
 	err    error
@@ -135,6 +137,10 @@ type Game struct {
 	pendingPick          []string        // made or pasted items to select once the folder reloads
 	pasting              context.CancelFunc
 	opCh                 chan opMsg
+	uiCh                 chan func() // work finished in the background, to apply on the game's thread
+	connecting           bool        // a server connection is being opened
+	theme                themeState  // Match my desktop theme: the accent colour last read
+	bgStopsNow           [3]color.NRGBA
 	np                   *namePrompt // the name dialog (New folder, New file, Rename, Playlist), when open
 	opsT                 float64     // 0 = the file-actions slide-out is hidden, 1 = out
 	opsHint              string      // the hovered File actions button's description, drawn under the buttons
@@ -180,7 +186,7 @@ func newGame(opt options, st *stateStore, start, focus string, maximize bool) *G
 		stats: map[string]dirStats{}, statsDone: true, statsCh: make(chan statsMsg, 512), loadCh: make(chan loadMsg, 8),
 		fade: 1, last: time.Now(), lastBusy: time.Now(), maximize: maximize, pvCh: make(chan pvResult, 4),
 		imgCh: make(chan imgResult, 4), pdfCh: make(chan pdfPageResult, 8), txtCh: make(chan txtResult, 2), msgCh: make(chan string, 4), pvFailed: map[string]bool{},
-		picked: map[string]bool{}, opCh: make(chan opMsg, 2)}
+		picked: map[string]bool{}, opCh: make(chan opMsg, 2), uiCh: make(chan func(), 16)}
 	g.pv.want = st.snapshot().Preview || opt.preview
 	g.applyPrefs(st.snapshot().Prefs)
 	g.startAbout(opt, st)
@@ -234,7 +240,7 @@ func (g *Game) navigateOpt(path, focus string, noAnim, flat bool) {
 		if ctx.Err() != nil {
 			return
 		}
-		g.loadCh <- loadMsg{seq, r, err, focus, noAnim}
+		g.loadCh <- loadMsg{path, seq, r, err, focus, noAnim}
 		ebiten.ScheduleFrame()
 	}()
 }
@@ -256,7 +262,7 @@ func (g *Game) working() bool {
 	g.hu.mu.Lock()
 	hb := g.hu.busyKey != ""
 	g.hu.mu.Unlock()
-	return g.navPending || !g.statsDone || g.pasting != nil || hb
+	return g.navPending || !g.statsDone || g.pasting != nil || hb || g.connecting
 }
 
 func (g *Game) applyLoad(m loadMsg) {
@@ -265,6 +271,10 @@ func (g *Game) applyLoad(m loadMsg) {
 	}
 	g.navPending, g.scanFlat = false, false
 	if m.err != nil {
+		path, focus := m.path, m.focus
+		if g.serverStep(m.err, "", func(string) { g.navigate(path, focus, false) }) {
+			return // a server wants a password or a fingerprint check first; the folder opens after that
+		}
 		g.toast(m.err.Error())
 		return
 	}
@@ -358,7 +368,7 @@ func (g *Game) startStats(path string) {
 			hasDirs = true
 		}
 	}
-	if path == "" || !hasDirs {
+	if path == "" || !hasDirs || isRemote(path) { // folder sizes on a server: not yet (they would walk the whole server)
 		return
 	}
 	g.statsDone = false
@@ -388,6 +398,8 @@ func (g *Game) drain() {
 			g.applyLoad(m)
 		case m := <-g.opCh:
 			g.finishPaste(m)
+		case fn := <-g.uiCh:
+			fn()
 		case m := <-g.statsCh:
 			if m.seq != g.nav || g.list == nil {
 				continue
@@ -513,6 +525,7 @@ func (g *Game) Update() error {
 		g.stopStats()
 		return ebiten.Termination
 	}
+	g.pollTheme(time.Now())
 	if g.maximize && g.frame == 2 {
 		ebiten.MaximizeWindow()
 		g.maximize = false
@@ -741,10 +754,15 @@ func (g *Game) input(now time.Time) {
 		}
 		if done {
 		} else if !overPanel && !overDrawer {
-			if i := g.hit(g.mx, g.my); i >= 0 && i != g.sel() {
-				g.setTarget(float64(i)) // the menu is always about the front item
+			i := g.hit(g.mx, g.my)
+			if g.prefs.MenuToFront {
+				if i >= 0 && i != g.sel() {
+					g.setTarget(float64(i)) // the 1.0 way: the menu is about the front item
+				}
+				g.openCtx(g.mx, g.my, false)
+			} else {
+				g.openCtxAt(i, g.mx, g.my) // right there, about the item under the pointer
 			}
-			g.openCtx(g.mx, g.my, false)
 		}
 	}
 	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButton3) {
@@ -935,4 +953,17 @@ func (g *Game) pitch() float64 {
 	return clamp((float64(g.H)-56*g.sc)/g.sc/17, 22, 42) * g.sc
 }
 
-func baseName(p string) string { return filepath.Base(p) }
+func baseName(p string) string {
+	if isRemote(p) {
+		return remoteName(p)
+	}
+	return filepath.Base(p)
+}
+
+// dirOf is the folder an item is in, for paths on this computer and on a server alike.
+func dirOf(p string) string {
+	if isRemote(p) {
+		return remoteParent(p)
+	}
+	return filepath.Dir(p)
+}

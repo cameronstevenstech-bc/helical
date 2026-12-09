@@ -11,12 +11,14 @@ import (
 //
 // plus the header bar's 90deg linear gradient (navy -> navy2) over the top headerH pixels.
 // It returns opaque RGBA bytes (W*H*4). A tiny ordered dither hides banding on dark gradients.
-func bgPixels(w, h int, headerH float64) []byte {
+func bgPixels(w, h int, headerH float64) []byte { return bgPixelsStops(w, h, headerH, bgStops) }
+
+// bgPixelsStops is bgPixels with other gradient colours (Match my desktop theme).
+func bgPixelsStops(w, h int, headerH float64, stops [3]color.NRGBA) []byte {
 	px := make([]byte, w*h*4)
 	if w <= 0 || h <= 0 {
 		return px
 	}
-	stops := [3]color.NRGBA{hex("#0d3a73"), hex("#07254d"), hex("#040f1f")}
 	pos := [3]float64{0, 0.45, 1}
 	cx, cy := float64(w)*0.4, float64(h)*0.45
 	// CSS "ellipse farthest-corner": farthest-side radii scaled by sqrt2 so the ellipse reaches the far corner.

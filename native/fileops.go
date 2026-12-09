@@ -73,6 +73,9 @@ func validName(n string) error {
 
 // realDir checks that p is an ordinary folder on disk (not inside an archive) and returns it cleaned.
 func realDir(p string) (string, error) {
+	if isRemote(p) {
+		return "", errNotOnServer
+	}
 	p, err := cleanAbs(p)
 	if err != nil || p == "" {
 		return "", errors.New("choose a folder first")
@@ -94,6 +97,9 @@ func realDir(p string) (string, error) {
 func makeDir(parent, name string) (string, error) {
 	if err := validName(name); err != nil {
 		return "", err
+	}
+	if isRemote(parent) {
+		return remoteMakeDir(parent, name)
 	}
 	dir, err := realDir(parent)
 	if err != nil {
@@ -146,6 +152,9 @@ type copier struct {
 
 // copyInto copies every source into the folder dest. It stops early when ctx is cancelled.
 func copyInto(ctx context.Context, dest string, sources []string) (*opResult, error) {
+	if isRemote(dest) {
+		return copyIntoRemote(ctx, dest, sources)
+	}
 	dir, err := realDir(dest)
 	if err != nil {
 		return nil, err
@@ -165,6 +174,19 @@ func copyInto(ctx context.Context, dest string, sources []string) (*opResult, er
 	for _, raw := range sources {
 		if ctx.Err() != nil {
 			return c.res, ctx.Err()
+		}
+		if isRemote(raw) { // from a server to this computer
+			if seen[raw] {
+				continue
+			}
+			seen[raw] = true
+			if err := c.copyTopRemoteSource(dir, raw); err != nil {
+				if ctx.Err() != nil {
+					return c.res, ctx.Err()
+				}
+				c.res.skip("%s: %s", remoteName(raw), friendly(err))
+			}
+			continue
 		}
 		src, err := cleanAbs(raw)
 		if err != nil || src == "" || seen[src] {
@@ -447,6 +469,9 @@ func makeFile(parent, stem, ext string, date bool) (string, error) {
 	if err := validName(name); err != nil {
 		return "", err
 	}
+	if isRemote(parent) {
+		return remoteMakeFile(parent, name)
+	}
 	dir, err := realDir(parent)
 	if err != nil {
 		return "", err
@@ -471,6 +496,9 @@ func makeFile(parent, stem, ext string, date bool) (string, error) {
 // renameItem renames one file or folder in place (it never moves it to another folder and never replaces anything).
 // With date set, "_yyyy-MM-dd" is added to the new name, before the extension for a file.
 func renameItem(p, newName string, date bool) (string, error) {
+	if isRemote(p) {
+		return remoteRename(p, newName, date)
+	}
 	p, err := cleanAbs(p)
 	if err != nil || p == "" {
 		return "", errors.New("choose an item first")

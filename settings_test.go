@@ -42,13 +42,13 @@ func TestSettingsRoundTripAndReset(t *testing.T) {
 	if c, v := call(`{}`); c != 200 || v.ReduceMotion != nil || v.HighContrast || v.LimitInForce != defaultLimit || v.LimitFixed {
 		t.Fatalf("defaults: %d %+v", c, v)
 	}
-	c, v := call(`{"set":{"reduceMotion":true,"highContrast":true,"limit":50000,"scale":150}}`)
-	if c != 200 || v.ReduceMotion == nil || !*v.ReduceMotion || !v.HighContrast || v.LimitInForce != 50000 || v.Scale != 150 {
+	c, v := call(`{"set":{"reduceMotion":true,"highContrast":true,"limit":50000,"scale":150,"themeMatch":true}}`)
+	if c != 200 || v.ReduceMotion == nil || !*v.ReduceMotion || !v.HighContrast || v.LimitInForce != 50000 || v.Scale != 150 || !v.ThemeMatch {
 		t.Fatalf("set: %d %+v", c, v)
 	}
 	// remembered across a restart
 	again := loadState().snapshot().Prefs
-	if again.ReduceMotion == nil || !*again.ReduceMotion || again.Limit != 50000 || again.Scale != 150 || !again.HighContrast {
+	if again.ReduceMotion == nil || !*again.ReduceMotion || again.Limit != 50000 || again.Scale != 150 || !again.HighContrast || !again.ThemeMatch {
 		t.Fatalf("not persisted: %+v", again)
 	}
 	// "follow the system" is a stored null, distinct from false
@@ -69,7 +69,7 @@ func TestSettingsRoundTripAndReset(t *testing.T) {
 		t.Fatalf("a refused change altered the setting: %+v", v)
 	}
 	// reset restores the defaults
-	if _, v := call(`{"reset":true}`); v.LimitInForce != defaultLimit || v.HighContrast || v.ReduceMotion != nil || v.Scale != 0 {
+	if _, v := call(`{"reset":true}`); v.LimitInForce != defaultLimit || v.HighContrast || v.ReduceMotion != nil || v.Scale != 0 || v.ThemeMatch {
 		t.Fatalf("reset: %+v", v)
 	}
 	if r := postJSON(t, ts.URL+"/api/settings", "", `{}`); r.StatusCode != 403 {

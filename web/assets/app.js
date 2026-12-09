@@ -108,13 +108,72 @@
   const reduced = () => reduceMq.matches || S.reduceApp;
   const rootEl = document.documentElement;
   // The Settings dialog's saved choices. They only add to what the operating system already asks for.
-  let prefs = { reduceMotion: null, highContrast: false, limit: 0, limitInForce: 20000, limitFixed: false, limits: [5000, 20000, 50000, 100000] };
+  let prefs = { reduceMotion: null, highContrast: false, limit: 0, themeMatch: false, limitInForce: 20000, limitFixed: false, limits: [5000, 20000, 50000, 100000] };
   function applyPrefs(p) {
     prefs = p;
     S.reduceApp = p.reduceMotion === true;
     rootEl.classList.toggle('rm', S.reduceApp);
     rootEl.classList.toggle('hc', !!p.highContrast);
+    themeApply();
   }
+
+  // ---- Match my desktop theme: only the soft gradient behind the helix. Buttons, focus rings, selection and the
+  // helix stay blue. The three stops keep the hue of the system accent colour but are never lighter than today's
+  // blue ones, so every text colour keeps at least the contrast it has now. Off, unsupported, High contrast and
+  // forced colours all mean today's blue.
+  const BG_STOPS = ['#0d3a73', '#07254d', '#040f1f'];
+  const forcedMq = window.matchMedia ? window.matchMedia('(forced-colors: active)') : { matches: false, addEventListener() {} };
+  const schemeMq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : { matches: true, addEventListener() {} };
+  let themeTimer = 0;
+  const themeCanDo = () => !!(window.CSS && CSS.supports && CSS.supports('color', 'AccentColor'));
+  function parseRGB(s) { const m = /rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)/.exec(s || ''); return m ? [+m[1], +m[2], +m[3]] : null; }
+  function hexRGB(h) { return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); }
+  function relLum(c) { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); }
+  function toHSL(c) {
+    const r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+    if (!d) return [0, 0, l];
+    const s = d / (1 - Math.abs(2 * l - 1));
+    const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [(h * 60 + 360) % 360, s, l];
+  }
+  function fromHSL(h, s, l) {
+    const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+    return [Math.round(f(0) * 255), Math.round(f(8) * 255), Math.round(f(4) * 255)];
+  }
+  // themeStops turns an accent colour [r,g,b] into the three gradient colours (pure, so it can be checked on its own)
+  function themeStops(accent) {
+    const [h, sa] = toHSL(accent);
+    return BG_STOPS.map(hex => {
+      const base = hexRGB(hex), [, bs, bl] = toHSL(base), cap = relLum(base);
+      const s = sa < 0.08 ? 0 : Math.min(Math.max(sa, 0.25), bs);   // a grey accent (no hue) gives a neutral grey, not a red
+      let l = bl, c = fromHSL(h, s, l);
+      while (relLum(c) > cap && l > 0.01) { l -= 0.005; c = fromHSL(h, s, l); }
+      return 'rgb(' + c.join(',') + ')';
+    });
+  }
+  function accentRGB() {
+    if (window.__helicalTestAccent) return parseRGB('rgb(' + window.__helicalTestAccent + ')'); // test hook only
+    if (!themeCanDo()) return null;
+    const p = document.createElement('i');
+    p.style.cssText = 'position:absolute;width:0;height:0;color:AccentColor';
+    document.body.append(p);
+    const c = parseRGB(getComputedStyle(p).color);
+    p.remove();
+    return c;
+  }
+  function themeApply() {
+    const on = prefs.themeMatch && !prefs.highContrast && !forcedMq.matches;
+    const acc = on ? accentRGB() : null;
+    // a grey or white accent has no hue to follow, so it keeps today's blue
+    const st = acc && toHSL(acc)[1] >= 0.12 ? themeStops(acc) : null;
+    ['--bga', '--bgb', '--bgc'].forEach((k, i) => st ? rootEl.style.setProperty(k, st[i]) : rootEl.style.removeProperty(k));
+    // the system gives no change event for the accent colour, so look again now and then while it matters
+    if (on && !themeTimer) themeTimer = setInterval(() => { if (!document.hidden) themeApply(); }, 2000);
+    if (!on && themeTimer) { clearInterval(themeTimer); themeTimer = 0; }
+  }
+  for (const mq of [forcedMq, schemeMq]) if (mq.addEventListener) mq.addEventListener('change', themeApply);
+  window.addEventListener('focus', themeApply);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) themeApply(); });
   // Spoken (screen reader) messages: a polite live region; clearing first makes a repeated message speak again.
   const announceEl = $('announce');
   let announceT = 0;
@@ -162,14 +221,18 @@
   }
 
   // ---------- api ----------
-  async function api(path, opts) {
+  async function api(path, opts, again) {
     opts = opts || {};
     const r = await fetch(path, Object.assign({}, opts, { headers: Object.assign({ 'X-HELICAL-Token': TOKEN }, opts.headers || {}) }));
     let j = null;
     try { j = await r.json(); } catch (e) { /* not JSON */ }
     if (!r.ok) {
+      // a folder on a server that needs a password (or a first fingerprint check): ask, then try once more
+      if (!again && j && (j.error === 'need_login' || j.error === 'host_unknown') && await serverLogin(j)) return api(path, opts, true);
+      if (j && j.error === 'host_changed') showHostChanged(j);
       const err = new Error((j && j.message) || r.statusText || 'request failed');
-      err.status = r.status; err.code = j && j.error;
+      err.status = r.status; err.code = j && j.error; err.data = j;
+      if (j && (j.error === 'need_login' || j.error === 'host_unknown')) err.message = 'Not connected to ' + (j.host || 'the server');
       throw err;
     }
     return j;
@@ -387,6 +450,7 @@
     }
   }
   async function reveal(e) {
+    if (isSrv(e.path)) { toast('Show in folder works for files on this computer only'); return; }
     try {
       await api('/api/open', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: e.path, reveal: true }) });
     } catch (err) { toast(err.message); }
@@ -1249,11 +1313,11 @@
       R[k] = mkRow({ type: 'Type', size: 'Size', mod: 'Modified', loc: 'Location', hl: 'Hard links', contents: 'Contents', newest: 'Newest file', denied: 'Unreadable' }[k]);
     }
     if (e) {
-      btnHost.append(
+      btnHost.append(...[
         h('button', { type: 'button', class: 'primary', text: e.arc ? 'Browse' : 'Open', onclick: () => openEntry(e) }),
-        h('button', { type: 'button', text: 'Show in folder', onclick: () => reveal(e) }),
+        isSrv(e.path) ? null : h('button', { type: 'button', text: 'Show in folder', onclick: () => reveal(e) }),
         ph.selBtn = h('button', { type: 'button', class: 'selbtn', title: 'Add to the Select list (Shift-click does the same)', text: S.sel.has(e.path) ? 'Unselect' : 'Select',
-          onclick: () => { if (S.sel.has(e.path)) S.sel.delete(e.path); else S.sel.set(e.path, e); S.anchor = e.path; selChanged(); } }));
+          onclick: () => { if (S.sel.has(e.path)) S.sel.delete(e.path); else S.sel.set(e.path, e); S.anchor = e.path; selChanged(); } })].filter(Boolean));
       const pk = previewKind(e);
       if (pk === 'image') pvHost.append(buildImage(e));
     }
@@ -1443,6 +1507,7 @@
   async function paste() {
     if (!S.clip.length || S.pasting) return;
     if (!S.list || !S.list.path) { toast('Open a folder to paste into'); return; }
+    if (S.cut && (onSrv() || S.clip.some(isSrv))) { toast('Moving to or from a server is not available yet: Copy, Paste, then delete the originals', 8000); return; }
     if (S.cut && !gate('paste', S.clip.length, 'Paste will move ' + fmtN(S.clip.length) + ' items (the originals are removed once copied).')) return;
     const dest = S.list.path, ac = new AbortController();
     S.pasting = ac; updateOps();
@@ -1608,6 +1673,171 @@
       announce('Deleted ' + fmtN(n) + (n === 1 ? ' item' : ' items')); updateOps(); kick();
     } });
   }
+  // ---------- servers (SFTP) ----------
+  // A server folder's path is sftp://name/path. The program asks for a password only when a server needs one, and
+  // keeps it in memory until Quit or Disconnect. A new server's fingerprint is shown once and must be accepted; a
+  // changed one is refused.
+  const isSrv = p => typeof p === 'string' && p.startsWith('sftp://');
+  const onSrv = () => !!(S.list && isSrv(S.list.path));
+  // modal shows a small dialog the same way the others do (focus kept inside, Esc closes) and returns its parts.
+  function modal(title, parts, buttons, opt) {
+    closeDlg();
+    const id = 'dlg' + (++dlgN), restore = document.activeElement;
+    const err = h('div', { class: 'derr', role: 'alert' });
+    const box = h('div', { id: 'dlg', class: (opt && opt.cls) || '', role: opt && opt.alert ? 'alertdialog' : 'dialog', 'aria-modal': 'true', 'aria-labelledby': id + 't0' },
+      h('h2', { id: id + 't0', text: title }), ...parts, err, h('div', { class: 'prow' }, ...buttons));
+    box.addEventListener('keydown', ev => {
+      ev.stopPropagation();
+      if (ev.key === 'Escape') { ev.preventDefault(); closeDlg(); return; }
+      if (ev.key === 'Enter' && opt && opt.onEnter && ev.target.tagName === 'INPUT') { ev.preventDefault(); opt.onEnter(); return; }
+      if (ev.key === 'Tab') {
+        const f = [...box.querySelectorAll('input:not([hidden]), select, button')].filter(x => !x.disabled);
+        const i = f.indexOf(document.activeElement);
+        if (ev.shiftKey && i <= 0) { ev.preventDefault(); f[f.length - 1].focus(); }
+        else if (!ev.shiftKey && i === f.length - 1) { ev.preventDefault(); f[0].focus(); }
+      }
+    });
+    for (const el of document.querySelectorAll('#hdr, #main, #ops, #panel, #foot, #help, #htab, #htab2')) el.inert = true;
+    const back = h('div', { id: 'dlgback' }, box);
+    document.body.append(back);
+    dlg = { back, restore, onClose: opt && opt.onClose };
+    return { box, err, id };
+  }
+  // askPassword resolves to the password, or null when cancelled.
+  function askPassword(info) {
+    return new Promise(done => {
+      let answered = false;
+      const finish = v => { if (!answered) { answered = true; done(v); } };
+      const pw = h('input', { type: 'password', autocomplete: 'off', spellcheck: 'false' });
+      const ok = h('button', { type: 'button', class: 'primary', text: 'Log in' });
+      const no = h('button', { type: 'button', text: 'Cancel', onclick: () => closeDlg() });
+      const go = () => { if (!pw.value) { m.err.textContent = 'Type the password first.'; pw.focus(); return; } const v = pw.value; finish(v); closeDlg(); };
+      ok.addEventListener('click', go);
+      const who = (info.user ? info.user + '@' : '') + info.host + (info.port && info.port !== 22 ? ':' + info.port : '');
+      const m = modal('Log in to ' + info.host, [
+        h('p', { class: 'dwhere' }, 'As: ', h('b', { text: who })),
+        h('div', { class: 'dfield' }, h('label', { text: 'Password' }), h('div', { class: 'drow' }, pw)),
+        h('p', { class: 'dtext', text: 'Kept in memory until you quit or disconnect. Never saved.' })
+      ], [ok, no], { onEnter: go, onClose: () => finish(null) });
+      pw.id = m.id + 'pw'; m.box.querySelector('label').setAttribute('for', pw.id);
+      if (info.reason === 'wrong') m.err.textContent = 'That password was not accepted. Try again.';
+      pw.focus();
+    });
+  }
+  // askTrust shows a new server's fingerprint; resolves true when the person accepts it.
+  function askTrust(info) {
+    return new Promise(done => {
+      let answered = false;
+      const finish = v => { if (!answered) { answered = true; done(v); } };
+      const t = info.keyType || '', kt = t === 'ssh-ed25519' ? 'ed25519' : t.startsWith('ecdsa') ? 'ecdsa' : t === 'ssh-rsa' ? 'rsa' : t.replace(/^ssh-/, '');
+      const ok = h('button', { type: 'button', class: 'primary', text: 'Trust and connect', onclick: () => { finish(true); closeDlg(); } });
+      const no = h('button', { type: 'button', text: 'Cancel', onclick: () => closeDlg() });
+      modal('New server: ' + info.host, [
+        h('p', { class: 'dtext', text: 'This is the first time this computer connects to ' + info.host + '. Its fingerprint is:' }),
+        h('p', { class: 'dfp' }, h('span', { text: kt.toUpperCase() + ' ' }), h('code', { text: info.fingerprint })),
+        h('p', { class: 'dtext', text: 'To be sure it is really that computer, compare it with what the server shows for: ssh-keygen -lf /etc/ssh/ssh_host_' + kt + '_key.pub. Once trusted it is remembered, and a server that later shows a different fingerprint is refused.' })
+      ], [ok, no], { onClose: () => finish(false) });
+      no.focus();
+    });
+  }
+  function showHostChanged(info) {
+    const ok = h('button', { type: 'button', class: 'primary', text: 'OK', onclick: () => closeDlg() });
+    modal('Not connected: ' + (info.host || 'server') + ' has changed', [
+      h('p', { class: 'dtext', text: 'The server’s identity is not the one this computer remembers. Someone may be pretending to be it, or it was reinstalled.' }),
+      h('p', { class: 'dfp' }, 'It now shows ', h('code', { text: info.fingerprint || '' })),
+      h('p', { class: 'dtext', text: 'If you know it was reinstalled, remove its old line from ' + (info.file || 'your known_hosts file') + ', then connect again.' })
+    ], [ok], { alert: true });
+    ok.focus();
+  }
+  // serverLogin walks through password and fingerprint until connected. Resolves to the server's home folder, or
+  // null when cancelled. Two requests that need the same server share one log-in.
+  const logins = new Map();
+  function serverLogin(info) {
+    if (logins.has(info.conn)) return logins.get(info.conn);
+    const p = (async () => {
+      let pw = '', trust = '', cur = info;
+      for (let i = 0; i < 8; i++) {
+        if (cur.error === 'need_login') { pw = await askPassword(cur); if (pw === null) return null; }
+        else if (cur.error === 'host_unknown') { if (!await askTrust(cur)) return null; trust = cur.fingerprint; }
+        else { if (cur.error === 'host_changed') showHostChanged(cur); return null; }
+        toast('Connecting to ' + cur.host + '…', 20000);
+        try {
+          const r = await api('/api/servers/connect', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ conn: info.conn, password: pw, trust }) }, true);
+          toast('Connected to ' + cur.host); announce('Connected to ' + cur.host);
+          return r.path;
+        } catch (e) {
+          const d = e.data;
+          if (!d || !['need_login', 'host_unknown', 'host_changed'].includes(d.error)) { toast(e.message, 9000); return null; }
+          cur = d;
+        }
+      }
+      return null;
+    })();
+    logins.set(info.conn, p);
+    p.finally(() => logins.delete(info.conn));
+    return p;
+  }
+  // connectTo opens a server: connects (asking what is needed) and goes to its home folder.
+  async function connectTo(conn) {
+    closeDlg();
+    toast('Connecting to ' + conn + '…', 20000);
+    let path = null;
+    try {
+      const r = await api('/api/servers/connect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conn }) }, true);
+      path = r.path;
+    } catch (e) {
+      if (e.data && ['need_login', 'host_unknown', 'host_changed'].includes(e.data.error)) path = await serverLogin(e.data);
+      else { toast(e.message, 9000); return; }
+    }
+    if (path) go(path);
+  }
+  async function openServers() {
+    let list = [];
+    try { list = (await api('/api/servers')).servers || []; } catch (e) { toast(e.message); return; }
+    const inp = h('input', { type: 'text', placeholder: 'name, user@name or user@name:port', spellcheck: 'false', autocomplete: 'off' });
+    const conBtn = h('button', { type: 'button', class: 'primary', text: 'Connect' });
+    const close = h('button', { type: 'button', text: 'Close', onclick: () => closeDlg() });
+    const ul = h('ul', { class: 'srvlist', 'aria-label': 'Servers' });
+    const fill = l => {
+      ul.replaceChildren();
+      if (!l.length) ul.append(h('li', { class: 'dtext', text: 'No servers yet. Type one below, for example pi@raspberrypi.local' }));
+      for (const s of l) {
+        const who = s.user + '@' + s.host + (s.port !== 22 ? ':' + s.port : '');
+        const main = h('button', { type: 'button', class: 'srvgo', title: s.connected ? 'Open ' + s.conn : 'Connect to ' + s.conn,
+          onclick: () => s.connected ? (closeDlg(), go(s.path)) : connectTo(s.conn) },
+          h('b', { text: s.conn }), h('span', { text: (who !== s.conn ? who + ' · ' : '') + (s.connected ? 'connected' : s.config ? 'from ~/.ssh/config' : 'used before') }));
+        const li = h('li', { class: s.connected ? 'on' : '' }, main);
+        if (s.connected) li.append(h('button', { type: 'button', text: 'Disconnect', 'aria-label': 'Disconnect ' + s.conn, onclick: () => drop(s.conn, false) }));
+        else if (!s.config) li.append(h('button', { type: 'button', text: 'Forget', 'aria-label': 'Forget ' + s.conn, onclick: () => drop(s.conn, true) }));
+        ul.append(li);
+      }
+    };
+    const drop = async (conn, forget) => {
+      try {
+        const r = await api('/api/servers/disconnect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conn, forget }) });
+        fill(r.servers || []);
+        if (!forget) toast('Disconnected from ' + conn + '. Its password is forgotten.');
+        if (S.list && S.list.path.startsWith('sftp://' + conn + '/')) goHome();
+      } catch (e) { m.err.textContent = e.message; }
+    };
+    const connect = () => {
+      const v = inp.value.trim().replace(/^sftp:\/\//, '').replace(/\/.*$/, '');
+      if (!v || /\s/.test(v)) { m.err.textContent = 'Type a server as name, user@name or user@name:port.'; inp.focus(); return; }
+      connectTo(v);
+    };
+    conBtn.addEventListener('click', connect);
+    const m = modal('Servers', [
+      ul,
+      h('div', { class: 'dfield' }, h('label', { text: 'Connect to' }), h('div', { class: 'drow' }, inp, conBtn)),
+      h('p', { class: 'dtext', text: 'SFTP, the file part of SSH: it works with a Raspberry Pi, a Linux machine and most web hosts. Hosts in ~/.ssh/config are listed. A password is kept only until you quit or disconnect, never saved.' })
+    ], [close], { cls: 'dsrv', onEnter: connect });
+    inp.id = m.id + 'c'; m.box.querySelectorAll('label')[0].setAttribute('for', inp.id);
+    fill(list);
+    (ul.querySelector('button') || inp).focus();
+  }
+  $('srvbtn').addEventListener('click', openServers);
+
   async function settingsCall(body) {
     const r = await api('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     applyPrefs(r); return r;
@@ -1619,6 +1849,8 @@
     const osRm = reduceMq.matches;
     const rm = h('input', { type: 'checkbox', id: id + 'rm' });
     const hc = h('input', { type: 'checkbox', id: id + 'hc' });
+    const tm = h('input', { type: 'checkbox', id: id + 'tm', 'aria-describedby': id + 'tn' });
+    const tmNote = h('span', { class: 'dnote', id: id + 'tn' });
     const lim = h('select', { id: id + 'lim', 'aria-describedby': id + 'ln' });
     const rmNote = h('span', { class: 'dnote', id: id + 'rn', text: osRm ? 'Your system already asks for reduced motion, so this stays on.' : 'Stops the spinning and gliding. If your system asks for reduced motion, that is followed anyway.' });
     rm.setAttribute('aria-describedby', id + 'rn');
@@ -1626,6 +1858,8 @@
     const fill = () => {
       rm.checked = osRm || prefs.reduceMotion === true; rm.disabled = osRm;
       hc.checked = !!prefs.highContrast;
+      tm.checked = !!prefs.themeMatch; tm.disabled = !themeCanDo();
+      tmNote.textContent = !themeCanDo() ? 'Your browser does not share the system accent colour, so the background stays blue (Firefox and Safari share it).' : 'The soft background behind the helix takes its colour from your desktop theme and follows it when it changes. Buttons and the helix stay blue. Not used with High contrast.';
       lim.textContent = '';
       for (const n of prefs.limits) {
         const o = h('option', { value: String(n), text: fmtN(n) + (n === 20000 ? ' (default)' : '') });
@@ -1637,9 +1871,11 @@
       limNote.textContent = prefs.limitFixed ? 'Set with -max when the program was started, so it is fixed for this run.' : 'The most items one folder listing or Flatten shows. Bigger is slower and uses more memory; the banner tells you when a list was cut short.';
     };
     const send = async body => { err.textContent = ''; try { await settingsCall(body); fill(); } catch (e) { err.textContent = e.message; fill(); } };
-    rm.addEventListener('change', () => send({ set: { reduceMotion: rm.checked ? true : null, highContrast: prefs.highContrast, limit: prefs.limit, scale: prefs.scale || 0 } }));
-    hc.addEventListener('change', () => send({ set: { reduceMotion: prefs.reduceMotion, highContrast: hc.checked, limit: prefs.limit, scale: prefs.scale || 0 } }));
-    lim.addEventListener('change', () => send({ set: { reduceMotion: prefs.reduceMotion, highContrast: prefs.highContrast, limit: Number(lim.value) === 20000 ? 0 : Number(lim.value), scale: prefs.scale || 0 } }));
+    const cur = o => ({ set: Object.assign({ reduceMotion: prefs.reduceMotion, highContrast: prefs.highContrast, limit: prefs.limit, scale: prefs.scale || 0, themeMatch: !!prefs.themeMatch }, o) });
+    rm.addEventListener('change', () => send(cur({ reduceMotion: rm.checked ? true : null })));
+    hc.addEventListener('change', () => send(cur({ highContrast: hc.checked })));
+    tm.addEventListener('change', () => send(cur({ themeMatch: tm.checked })));
+    lim.addEventListener('change', () => send(cur({ limit: Number(lim.value) === 20000 ? 0 : Number(lim.value) })));
     const reset = h('button', { type: 'button', text: 'Reset to defaults', onclick: () => send({ reset: true }) });
     const done = h('button', { type: 'button', class: 'primary', text: 'Done', onclick: closeDlg });
     const box = h('div', { id: 'dlg', class: 'dset', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': id + 't0' },
@@ -1650,6 +1886,8 @@
         h('label', { class: 'dchk', for: id + 'hc' }, hc, 'High contrast'),
         h('span', { class: 'dnote', text: 'Brighter text and stronger outlines. If your system asks for more contrast, that is followed anyway.' }),
         h('p', { class: 'dnote', style: 'margin-left:0', text: 'Size: use your browser’s zoom (Ctrl and + or −). The native build has its own size setting.' })),
+      h('fieldset', { class: 'dgrp' }, h('legend', { text: 'Appearance' }),
+        h('label', { class: 'dchk', for: id + 'tm' }, tm, 'Match my desktop theme'), tmNote),
       h('label', { class: 'dlab', for: id + 'lim', text: 'Largest folder listing' }), lim, limNote,
       err, h('div', { class: 'prow' }, reset, done));
     box.addEventListener('keydown', ev => {
@@ -1684,7 +1922,7 @@
     const rows = [];
     if (e) {
       rows.push({ label: e.dir || e.arc ? 'Open folder' : 'Open', key: 'Enter', act: () => openEntry(e) });
-      rows.push({ label: 'Show in folder', key: '', act: () => reveal(e) });
+      rows.push({ label: 'Show in folder', key: '', act: () => reveal(e), off: isSrv(e.path) });
       if (!e.dir && !e.arc) rows.push({ label: 'Preview', key: 'P', act: () => { toggleDrawer(); } });
       rows.push('-');
       rows.push({ label: S.sel.has(e.path) ? 'Remove from Select list' : 'Add to Select list', key: MOD + 'Space', act: () => toggleAt(selIndex()) });
@@ -1881,7 +2119,7 @@
     ['Move', [['Scroll or arrow keys', 'Up / down'], ['Jump to a name', 'type a letter'], ['Up a folder', 'Backspace, Alt+Up'], ['Home folder', '~'], ['Filter', '/']]],
     ['Open and select', [['Bring forward, then open', 'Click'], ['Add to Select list', 'Shift-click, ' + HMOD + 'Space'], ['Select all', HMOD + 'A'], ['Preview', 'P']]],
     ['Act', [['Copy, Cut, Paste', HMOD + 'C / X / V'], ['Rename, Delete', 'F2, Delete'], ['New folder', 'F10'], ['Actions menu', 'Right-click, Menu key'], ['File actions bar', 'F9']]],
-    ['Other', [['Settings', ','], ['About', '?'], ['This help', 'F1']]],
+    ['Other', [['Servers (SFTP)', 'Servers button'], ['Settings', ','], ['About', '?'], ['This help', 'F1']]],
   ];
   helpEl.append(h('h2', { text: 'Help and shortcuts' }));
   for (const [title, rows] of HELP) {
@@ -1931,11 +2169,13 @@
     { const rt = renameTarget();
       bRename.disabled = !here || S.flat || !rt || !!S.pasting;
       bRename.title = S.flat ? 'Rename: unflatten first' : S.sel.size > 1 ? 'Rename works on one item: leave just one selected' : rt ? 'Rename “' + rt.name + '” (F2)' : 'Rename (F2)'; }
-    bFlat.disabled = !here;
+    const srv = onSrv(), NOT = ' is not available on a server yet';
+    bFlat.disabled = !here || srv;
     bFlat.classList.toggle('on', S.flat);
     bFlat.setAttribute('aria-pressed', S.flat ? 'true' : 'false');
     bFlat.title = S.flat ? 'Unflatten: back to the folder as it was (moving down is off until then)' : 'Flatten: list every file from all subfolders as one helix (temporary; going up undoes it)';
     bFlat.querySelector('span').textContent = S.flat ? 'Unflatten' : 'Flatten';
+    if (srv) bFlat.title = 'Flatten' + NOT;
     bCopy.disabled = bCut.disabled = !S.entries || !S.entries.length;
     { const del = S.shift && !bCut.disabled, tgt = S.sel.size ? fmtN(S.sel.size) + ' selected' : 'the item at the front';
       cutLab.textContent = del ? 'Delete' : 'Cut'; bCut.classList.toggle('danger', del);
@@ -1943,9 +2183,9 @@
       bCut.title = del ? 'Delete ' + tgt + ' for good (asks first; also the Delete key)'
         : S.sel.size ? 'Cut ' + fmtN(S.sel.size) + ' selected (Ctrl+X): Paste then moves them (hold Shift to Delete)' : 'Cut the item at the front (Ctrl+X): Paste then moves it (hold Shift to Delete)'; }
     { const mu = itemsForAction().filter(isMusic).length;
-      bList.disabled = !here || !mu || !!S.pasting;
-      bList.title = mu ? 'Playlist: make an M3U of ' + fmtN(mu) + ' music file' + (mu === 1 ? '' : 's') + ' here, then Copy it together with the music (for an MP3 player, say)' : 'Playlist: select some music files first'; }
-    bZip.disabled = !here || !S.entries || !S.entries.length || !!S.pasting;
+      bList.disabled = !here || !mu || !!S.pasting || srv;
+      bList.title = srv ? 'Playlist' + NOT : mu ? 'Playlist: make an M3U of ' + fmtN(mu) + ' music file' + (mu === 1 ? '' : 's') + ' here, then Copy it together with the music (for an MP3 player, say)' : 'Playlist: select some music files first'; }
+    bZip.disabled = !here || !S.entries || !S.entries.length || !!S.pasting || srv;
     bZip.classList.toggle('warn', moving());
     bMove.setAttribute('aria-pressed', S.moveLatch ? 'true' : 'false');
     bMove.disabled = bZip.disabled;
@@ -1957,6 +2197,7 @@
     bZip.setAttribute('aria-label', moving() ? 'Move to Zip' : 'Send to Zip');
     bZip.title = moving() ? 'Move to Zip: zips ' + zn + ' into a new zip here, then removes the originals once the zip is verified'
       : 'Send to Zip: zips ' + zn + ' into a new zip here (hold Shift, or turn on Move mode, to Move to Zip and remove the originals)';
+    if (srv) bZip.title = 'Send to Zip' + NOT;
     bPaste.disabled = !here || S.flat || !S.clip.length || !!S.pasting;
     { const ren = S.shift && !bCopy.disabled && !S.flat;
       copyLab.textContent = ren ? 'Rename' : 'Copy'; bCopy.classList.toggle('alt', ren);

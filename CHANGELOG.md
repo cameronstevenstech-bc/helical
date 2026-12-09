@@ -2,6 +2,37 @@
 
 All notable changes, newest first. The same list is kept in `ROADMAP.md` under "Done recently". Versions before 0.10.0 were prototypes and are not listed.
 
+## 1.1.0-beta.2 (development)
+
+- **Right-click opens the menu where you click** (native build). The menu is about the item under the pointer and the helix no longer spins to it first; choosing an action brings the item forward and does it. Right-click on empty space gives the folder's menu (Paste, New folder, New file). On by default; **Settings → Mouse → Right-click opens the menu where I click** switches back to the 1.0 way. The Menu key and Shift+F10 still open the menu for the front item.
+
+## 1.1.0-beta.1 (development)
+
+The native build is now the main Helical: from 1.1 new features go into it only, and the browser build stays as it was in 1.0 (security fixes only; it remains the build for screen-reader users).
+
+- **Servers (SFTP) in the native build.** A **Servers** button next to ~ opens a menu of your servers (connected, from `~/.ssh/config`, used before; Disconnect, Forget) and **Connect to a server…**. Password dialog (dots, memory only), fingerprint question (only the button trusts; Enter cancels), refusal of a changed server. Browse, preview, Open, copy both ways and between servers, rename, new folder and file, delete. A server path given with `-path` opens after logging in.
+- **Match my desktop theme in the native build** (Settings, Appearance): reads the accent colour from KDE Plasma, GNOME 47+, Windows or macOS, follows changes, same colours as the browser build.
+- **Fixed (both builds): a grey accent colour gave a reddish background.** It now gives a neutral grey.
+- The SSH libraries are now the current versions: `golang.org/x/crypto` v0.60.0 and `github.com/pkg/sftp` v1.13.13. The native build's image, text and system libraries carry the security updates from 1.0.0-rc.2 (x/image v0.48.0, x/text v0.44.0, x/sys v0.50.0). Go 1.26 or newer is needed to build.
+- The native build now deletes this run's temporary copies (archives, server files) when it closes; before, it left them behind.
+- The GitHub workflows install the ALSA headers the native build needs.
+
+## 1.1.0-alpha.2 (development)
+
+- **Servers (SFTP)**, browser build. A **Servers** button next to Home lists the hosts in `~/.ssh/config` and servers used before, and takes a new one as `name`, `user@name` or `user@name:port`. Server folders open on the helix like any folder (`sftp://name/path` in the path bar). Browse, preview, Open, **copy both ways** (this computer to the server, the server to this computer, and server to server), **rename**, **new folder**, **new file** and **delete** (asks first) all work on a server.
+- **Password** asked only when needed, kept in memory until you quit or disconnect, never written to disk. SSH keys and a running ssh-agent are tried first, so a server set up for keys needs no password.
+- **Fingerprint**: the first connection to a server shows its fingerprint (the same one `ssh` shows) and asks; it is then remembered in Helical's own `known_hosts`. Servers already in `~/.ssh/known_hosts` are recognised without asking. A server whose fingerprint has changed is refused.
+- Uploads go to a hidden temporary name and are renamed into place only once complete and the size checked; nothing on a server is overwritten (a "(copy)" name is used, as on this computer). A dropped connection is reopened once by itself.
+- Not on a server yet, and they say so: Move, Send to Zip, Flatten, playlists, folder sizes, Show in folder.
+- Merged in everything from 1.0.0-beta.3 to rc.1 (click to bring forward, right-click menu, F9, F1 help, Accessibility group, rounded strand ends).
+- The browser build now has its first dependencies: `golang.org/x/crypto` (SSH) and `github.com/pkg/sftp`. The native build will use the same two.
+- Native build: not changed in this preview apart from the shared files; its Servers button comes in 1.1.0-beta.1.
+
+## 1.1.0-alpha.1 (development)
+
+- **Match my desktop theme** (browser build): a Settings checkbox, off by default. The soft background behind the helix takes its hue from the system accent colour and follows it live; buttons and the helix stay blue. Never lighter than the current blue background; ignored with High contrast or forced colours; a grey accent keeps the blue. Where the browser does not share the accent colour (some Chrome and Edge builds) the checkbox is disabled. The native build does not have it yet.
+- Design for the storage-backend rework: `docs/PLAN-1.1-storage-backend.md`.
+
 ## 1.0.0-rc.2 (release candidate)
 
 Fixes only. The native build's image, text and Windows system libraries (`golang.org/x/image`, `golang.org/x/text`, `golang.org/x/sys`) are updated past known vulnerabilities that the release check found (crashes or runaway memory on crafted TIFF, BMP, WebP and font files, and on crafted text); Ebitengine itself is unchanged. The macOS instructions now describe Privacy & Security → Open Anyway, since macOS 15 no longer offers right-click → Open for unsigned apps. The GitHub workflows install the ALSA headers the native build needs.

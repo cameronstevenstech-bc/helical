@@ -33,6 +33,9 @@ func makePlaylist(ctx context.Context, dest string, sources []string) (*opResult
 // makePlaylistNamed is makePlaylist with a chosen name: stem is the name without ".m3u" ("" picks the folder's name),
 // and date adds "_yyyy-MM-dd".
 func makePlaylistNamed(ctx context.Context, dest string, sources []string, chosen string, date bool) (*opResult, error) {
+	if anyRemote(dest, sources) {
+		return nil, errors.New("playlists cannot be made from files on a server yet")
+	}
 	dir, err := realDir(dest)
 	if err != nil {
 		return nil, err

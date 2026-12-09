@@ -47,6 +47,9 @@ func (s *server) handleMkdir(w http.ResponseWriter, r *http.Request) {
 		name = buildName(name, "", true, time.Now())
 	}
 	p, err := makeDir(req.Parent, name)
+	if err != nil && writeRemoteErr(w, err) {
+		return
+	}
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, "mkdir_failed", err.Error())
 		return
@@ -65,6 +68,9 @@ func (s *server) handleNewFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p, err := makeFile(req.Parent, req.Name, req.Ext, req.Date)
+	if err != nil && writeRemoteErr(w, err) {
+		return
+	}
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, "newfile_failed", err.Error())
 		return
@@ -82,6 +88,9 @@ func (s *server) handleRename(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p, err := renameItem(req.Path, req.Name, req.Date)
+	if err != nil && writeRemoteErr(w, err) {
+		return
+	}
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, "rename_failed", err.Error())
 		return
@@ -104,6 +113,9 @@ func (s *server) handlePaste(w http.ResponseWriter, r *http.Request) {
 		res, err = moveInto(r.Context(), req.Dest, req.Sources)
 	} else {
 		res, err = copyInto(r.Context(), req.Dest, req.Sources)
+	}
+	if err != nil && res == nil && writeRemoteErr(w, err) {
+		return
 	}
 	if err != nil && res == nil {
 		writeErr(w, http.StatusBadRequest, "paste_failed", err.Error())
@@ -148,6 +160,10 @@ func (s *server) handlePlaylist(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) handleM3U(w http.ResponseWriter, r *http.Request) {
+	if isRemote(r.URL.Query().Get("path")) {
+		writeErr(w, http.StatusBadRequest, "not_on_server", "Playlists on a server cannot be opened here yet. Copy it, with its music, to this computer.")
+		return
+	}
 	info, err := parseM3U(r.URL.Query().Get("path"))
 	if err != nil {
 		mapErr(w, err)
@@ -158,6 +174,10 @@ func (s *server) handleM3U(w http.ResponseWriter, r *http.Request) {
 
 // handleM3UCheck reads a playlist and reports what is wrong with it (nothing is changed).
 func (s *server) handleM3UCheck(w http.ResponseWriter, r *http.Request) {
+	if isRemote(r.URL.Query().Get("path")) {
+		writeErr(w, http.StatusBadRequest, "not_on_server", "Check playlist is not available on a server yet.")
+		return
+	}
 	rep, err := checkM3U(r.URL.Query().Get("path"))
 	if err != nil {
 		mapErr(w, err)
@@ -174,6 +194,10 @@ func (s *server) handleM3UFix(w http.ResponseWriter, r *http.Request) {
 		RemoveDuplicates bool   `json:"removeDuplicates"`
 	}
 	if !decodeJSONBody(w, r, &req) {
+		return
+	}
+	if isRemote(req.Path) {
+		writeErr(w, http.StatusBadRequest, "not_on_server", "Fix playlist is not available on a server yet.")
 		return
 	}
 	res, err := fixM3U(req.Path, m3uFixOpts{RemoveMissing: req.RemoveMissing, RemoveDuplicates: req.RemoveDuplicates})

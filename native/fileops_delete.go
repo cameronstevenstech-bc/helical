@@ -24,6 +24,9 @@ const delPreviewCap = 200000
 
 // deleteRefusal says why a path must not be deleted here ("" when it may be).
 func deleteRefusal(p string) string {
+	if isRemote(p) {
+		return remoteDeleteRefusal(p)
+	}
 	if _, _, ok := splitVirtual(p); ok {
 		return "it is inside an archive"
 	}
@@ -49,6 +52,14 @@ func sameFilePath(a, b string) bool {
 	return e1 == nil && e2 == nil && os.SameFile(ia, ib)
 }
 
+// delName is the name shown for a path in messages.
+func delName(p string) string {
+	if isRemote(p) {
+		return remoteName(p)
+	}
+	return filepath.Base(p)
+}
+
 func isLinkMode(m fs.FileMode) bool { return m&(fs.ModeSymlink|fs.ModeIrregular) != 0 }
 
 // previewDelete counts what deleting these paths would remove.
@@ -57,7 +68,11 @@ func previewDelete(ctx context.Context, paths []string) *delPreview {
 	n := 0
 	for _, p := range paths {
 		if why := deleteRefusal(p); why != "" {
-			pv.Refused = append(pv.Refused, filepath.Base(p)+": "+why)
+			pv.Refused = append(pv.Refused, delName(p)+": "+why)
+			continue
+		}
+		if isRemote(p) {
+			remotePreviewDelete(ctx, p, pv, &n)
 			continue
 		}
 		fi, err := os.Lstat(p)
@@ -102,11 +117,20 @@ func deleteItems(ctx context.Context, paths []string) (*opResult, error) {
 	}
 	for _, p := range paths {
 		if ctx.Err() != nil {
-			res.skip("stopped before “%s”", filepath.Base(p))
+			res.skip("stopped before “%s”", delName(p))
 			break
 		}
 		if why := deleteRefusal(p); why != "" {
-			res.skip("“%s” was not deleted: %s", filepath.Base(p), why)
+			res.skip("“%s” was not deleted: %s", delName(p), why)
+			continue
+		}
+		if isRemote(p) {
+			if err := remoteDelete(ctx, p); err != nil {
+				res.skip("“%s” could not be deleted: %s", delName(p), friendly(err))
+				continue
+			}
+			res.Removed = append(res.Removed, p)
+			res.Items++
 			continue
 		}
 		fi, err := os.Lstat(p)

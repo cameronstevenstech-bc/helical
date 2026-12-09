@@ -1,6 +1,6 @@
 # Helical Browser Desktop — Roadmap
 
-Living list. Current release: **1.0.0-beta.2** (a pre-release of 1.0.0; developed as 0.13.0). Order is a suggestion, not a commitment.
+Living list. Current release: **1.0.0-rc.1** (release candidate for 1.0.0). In development: **1.1.0-beta.2** (SFTP, theme matching and the right-click menu where you click, in the native build). Order is a suggestion, not a commitment.
 
 ## Versions
 
@@ -10,6 +10,13 @@ Living list. Current release: **1.0.0-beta.2** (a pre-release of 1.0.0; develope
 - **Branches.** `main` carries the work. Tag `v1.0.0` when it is ready. Then 1.1 work continues on `main`, and a `release/1.0` branch is cut only if 1.0 needs a fix while 1.1 is unfinished. Fixes made there are merged into `main`. Both builds share Go files, and each shared file must stay identical across both modules.
 
 Helical is meant to be **quick, visual and fun**. We serve the person using it, not a feature count.
+
+## The two builds (decided 7 Dec 2026)
+
+- **1.0.0 final ships both builds,** exactly as tested in 1.0.0-rc.2. Nothing new goes into 1.0.
+- **From 1.1, new work goes into the native build only.** It is the base for replacing Dolphin. The rule "every feature goes into both builds" ends with 1.0.
+- **The browser build stays in the repository, frozen at 1.0:** security fixes only, tests kept running (the shared code it contains is tested there). It remains the build for screen-reader users, since the native window cannot offer a screen reader a list. Retiring it completely is a later decision.
+- So in 1.1: SFTP's Servers button and dialogs are built natively (the browser-build SFTP of 1.1.0-alpha.2 stays an unreleased preview); "Match my desktop theme" needs a native version.
 
 ## Rules every feature must pass
 
@@ -52,20 +59,28 @@ This work does not hold up 1.0.0, and 1.0.0 does not wait for it.
 
 Suggested order (the maintainer chooses the numbers; change the order if you like):
 
-| Version | Contents | Why this order |
+| Version | Contents | Status |
 |---|---|---|
-| 1.1.0-alpha.N | Storage-backend rework (local disk, archives behind one interface), no new features. Existing tests must pass unchanged. | The risky foundation, proven on its own before anything depends on it. |
-| 1.1.0 | **SFTP, full featured**: connect, browse, preview, copy in and out, then rename, delete, move, new folder and file, each verified. Host-key prompt. Session-only passwords. Connection list. Needs an approved SSH library decision. | Cameron's top priority protocol. |
-| 1.2.0 | **FTPS, full featured** (explicit and implicit TLS, certificate always checked). Decide: own client on `crypto/tls` or an adopted library. | After SFTP has proved the backend design. |
-| 1.3.0 | **Duplicate detection and reporting** (row 8): same size first, then checksum; groups with where each copy lives; never deletes by itself. Reports can be saved. Runs on local folders first; remote folders only if hashing over the network proves acceptable. | Local-only and low-risk, so it can move ahead of FTPS on request. |
+| 1.1.0-alpha.1 | Match my desktop theme (browser build). | Done. |
+| 1.1.0-alpha.2 | **SFTP in the browser build**: Servers button, password (memory only), fingerprint check, browse, preview, Open, copy both ways (also server to server), rename, new folder and file, delete with confirmation. The rc.1 changes merged in. | Done (this build). Tested against a loopback server in the tests and a real OpenSSH 9.6 server here; not yet against a Raspberry Pi. |
+| 1.1.0-beta.1 | The same SFTP in the **native build** (Servers menu, password and fingerprint dialogs drawn in the native UI), and Match my desktop theme in the native build. | Done. Tested against a real OpenSSH 9.6 server in a virtual screen; not yet against a Raspberry Pi. |
+| 1.1.0-beta.2 | **Right-click opens the menu where you click** (native): about the item under the pointer, no spin; folder menu on empty space; Settings → Mouse switch for the 1.0 way, on by default. | Done. Tested in a virtual screen: menu on a side item, Rename on it, empty space, switch off and on, saved. |
+| 1.1.0-beta.3 | **FTPS** (explicit TLS; certificate always checked), on the same server path pattern. Library: `github.com/jlaffaye/ftp`, tested against vsftpd with `require_ssl_reuse`; own client only if that fails. Plain FTP: not supported. "Remember password" in the system keyring (KWallet, GNOME Keyring, Windows Credential Manager, macOS Keychain), opt-in, is a candidate here. | Planned. |
+| 1.1.0-beta.N | **Send by E-mail** in the F9 slide-out (Cameron, 2 Dec): hands the files to the system mail program with them attached (Linux `xdg-email --attach`; Windows Simple MAPI; macOS share sheet). Several files or a folder are zipped first. Fallback that always works: make the zip, show it in its folder, and say "attach this to your email" (covers webmail and the new Outlook for Windows, which does not support MAPI). Warns above about 20 MB (common mail limits; to be checked when built). No built-in mail sending (no SMTP server, no stored mail password). | Planned, after SFTP and FTPS. |
+| 1.1.0-beta.N | **Duplicate detection and reporting** (row 8). | Planned. |
+| 1.1.0 | The above, tested on real machines, `vulncheck.sh` clean. | |
+
+**How SFTP was built (decided 4 Dec).** Not the full storage-backend rework planned in `docs/PLAN-1.1-storage-backend.md`. Server folders are a path type of their own, `sftp://name/path`, handled the way archive paths already are: each operation checks for it and takes its own branch, and everything on this computer runs exactly the code it ran before. This was smaller and safer (no behaviour drift in local copying, Flatten or Delete) and could be tested end to end in one go. The rework is still the right step if a third or fourth kind of location arrives; FTPS can follow the same pattern.
+
+Not on a server yet (each says so plainly when tried): Move (Cut + Paste), Send to Zip, Flatten, playlists, folder sizes in the statistics, and Show in folder. Copy then Delete does what Move would.
 
 ### Theme-matched background (wanted for 1.1, requested 30 Nov)
 
 **What:** the soft gradient behind the helix takes its colour from the user's desktop theme (the accent colour, and light or dark scheme) and follows it on the fly when it changes (when the option is on). **The functional parts stay as they are, themed blue:** buttons, focus rings, selection, the helix and its labels. Only the background gradient changes.
 
 **Rules it has to meet.**
-- **It can be switched on and off** in Settings: a checkbox, "Match my desktop theme" (Cameron's requirement, 30 Nov). This is a deliberate exception to rule 2: it is a matter of taste, so a choice is right, but it is the *only* setting this feature adds (no colour pickers). It is **off by default**, so the look people have today does not change when they update; switching it on follows the system live. Reset to defaults, and a system that gives no theme, both mean today's blue. It is saved with the other Settings (one more yes/no value; the zero value is off, so old state files need no change).
-- Text stays readable. The gradient is *derived* from the accent: its lightness and saturation are held in a dark band so the white text and the blue controls keep their contrast (checked with the same axe and contrast checks as now). A pale or neon accent is darkened, not used as is.
+- **It can be switched on and off** in Settings (done: browser, 1.1.0-alpha.1): a checkbox, "Match my desktop theme" (Cameron's requirement, 30 Nov). This is a deliberate exception to rule 2: it is a matter of taste, so a choice is right, but it is the *only* setting this feature adds (no colour pickers). It is **off by default**, so the look people have today does not change when they update; switching it on follows the system live. Reset to defaults, and a system that gives no theme, both mean today's blue. It is saved with the other Settings (one more yes/no value; the zero value is off, so old state files need no change).
+- Text stays readable. The gradient is *derived* from the accent: its lightness and saturation are held in a dark band so the white text and the blue controls keep their contrast (checked with the same axe and contrast checks as now). A pale or neon accent is darkened, not used as is, and a grey or white accent (no hue) keeps today's blue. Built so each gradient stop is never lighter than today's blue stop, so text contrast can only stay the same or improve.
 - The system's own contrast and forced-colours settings win: with those on, the theme is ignored.
 - A full light theme (dark text on a pale background) is **not** part of this item; it would restyle everything. A light-scheme desktop gets the same dark-band gradient tinted by its accent. A true light theme is a separate decision.
 
@@ -73,7 +88,7 @@ Suggested order (the maintainer chooses the numbers; change the order if you lik
 
 | Build | How the theme is read | Notes |
 |---|---|---|
-| Browser | CSS `AccentColor` and `prefers-color-scheme`. The scheme changes fire events, so it follows live. | `AccentColor` works in Firefox (103+) and Safari (16.5+). **In Chrome and Edge it is currently disabled by default**, so there the accent is unavailable and the background stays blue until that changes. Browsers may also return a fixed value to limit tracking. An accent change fires no event, so it is re-read when the window gets focus. Small job. |
+| Browser | CSS `AccentColor` and `prefers-color-scheme`. The scheme changes fire events, so it follows live. | **Built in 1.1.0-alpha.1.** Feature-detected: Firefox (103+) and Safari (16.5+) support `AccentColor`; the caniuse table lists Chrome and Edge as "disabled by default", though the Chromium 153 build used for testing here did support it. Where it is missing the checkbox is disabled and says why. An accent change fires no event, so it is re-read every two seconds while the window is visible, and on focus. |
 | Native, Linux | The freedesktop settings portal (`org.freedesktop.appearance`: `accent-color` and `color-scheme`, with a change signal). | Needs a D-Bus connection: either a small dependency (rule 5) or running `gdbus` as a helper. Not every desktop offers the accent key yet. KDE is the one on the author's machine and should be checked there. |
 | Native, Windows | The registry / DWM accent colour and the light-dark setting. | Needs a small Windows registry dependency (`golang.org/x/sys`, already in the module graph). Cannot be run here. |
 | Native, macOS | The system accent colour via Cocoa. | Needs cgo calls on the build that is already cgo. Cannot be run here. |
@@ -95,6 +110,38 @@ Before 1.1.0 work starts, Cameron decides: the SSH library dependency, the FTPS 
 - **Staged, not dropped:** the first SFTP release does copy in and copy out only. Cut / Move, Move to Zip, delete, rename, new folder and new file on a server follow straight after (Cameron wants full-featured SFTP and FTPS). Removing an original over a network is the riskiest thing to get wrong, so each of those ships with the same verification rules as local Delete (Delete asks first, no Trash, links never followed) and a size check after any move.
 - **Remote always looks remote:** connection name and protocol in the breadcrumb, a persistent marker while on a server.
 - **Raspberry Pi note:** `raspberrypi.local`-style names depend on the operating system resolving mDNS; an IP address always works.
+
+## Replace Dolphin (from 1.2; agreed 7 Dec 2026)
+
+Goal: Helical becomes Cameron's everyday file manager on Kubuntu in place of Dolphin. It does not need to look or work like Dolphin; it must be **at least as usable**. The native build is the base for this (the browser build depends on a Chromium window and a local server).
+
+Already there or better: browse, previews (wider than Dolphin's), archives without Ark, folder statistics, checksums, Flatten, playlists, filter, hidden files, multi-select, type-to-jump, right-click menu, Copy/Cut/Paste, Rename, New folder/file, Delete with confirmation, servers over SFTP (1.1).
+
+| Order | Feature | Notes |
+|---|---|---|
+| 1.2 first | **Helix / List switch** | Header switch **Helix \| List**, Ctrl+1 / Ctrl+2 (Dolphin uses Ctrl+1–3 for its view modes). List = details table: Name, Size, Modified, Type; click a header to sort (this delivers sort options). Same cursor, selection, filter, panel, F9, F1. Both builds. **Open:** click behaviour in the list (suggested: single click selects, double-click/Enter opens) and remembered globally or per folder (suggested: global first). Later: Ctrl+3 icon grid with thumbnails. |
+| 1.2 | **Trash and Restore** | Linux: freedesktop Trash spec (plain files, no library). Windows: system call. macOS: awkward without cgo. Delete for good stays available (Shift+Delete), still asks. |
+| 1.2 | **Undo** the last operation | Paste, Move, Rename, New, Trash. |
+| 1.2 | **Typed location bar** | Type or paste a path (Dolphin: Ctrl+L). Also accepts sftp:// paths. |
+| 1.2 | **Open terminal here**, **Open With** | An embedded terminal panel is not planned. |
+| 1.3 | **Places**: bookmarks and devices, with mounting | Linux mounting via UDisks (`udisksctl` first; D-Bus properly later). |
+| 1.3 | **Search** below the current folder | By name first; content later. |
+| 1.3 | **Properties** | Permissions, owner, dates. |
+| 1.4 | **Send to** (instead of drag and drop) | In the F9 slide-out: a folder (Places, recent destinations, Choose…), a drive, a server, Zip (exists), E-mail (planned), a program (Open With). Drag and drop is **not** planned (Cameron, 7 Dec: "overrated"). |
+| 1.4 | **Copy files to the system clipboard** | Agreed 7 Dec. Helical's Copy also puts the files on the system clipboard the standard way, so Paste in Dolphin, file dialogs and mail programs works. Linux: `text/uri-list` (plus the GNOME/KDE variants) via `wl-copy` or `xclip`; Windows: the standard file-list format; macOS: to be worked out. |
+| 1.4 | **Default file manager** | Default for folders (`inode/directory`) and answer the desktop's `org.freedesktop.FileManager1` requests, so other programs' "Show in folder" opens Helical. |
+| Later | Tabs and split view; batch rename; extract to folder and more compress formats; thumbnails on the helix; tags/ratings; Git status; SMB and phones (MTP); act as administrator. | |
+
+Key clash to settle before 1.2: Dolphin uses F9 for Places, F11 Information, F7 Folders, F4 Terminal, F3 Split; Helical uses F9 for File actions.
+
+## Version 1.8 (far out, undecided)
+
+Wanted eventually; the value is still being weighed, so nothing here is committed.
+
+| Feature | Notes |
+|---------|-------|
+| **ePub preview** | An ePub is a zip of XHTML, so the standard library can read it. Title, author and cover in the details panel; chapter text in the preview drawer as plain text (no dependency). Browser build could show chapters in a sandboxed frame. A preview, not a full reader: heavily styled or fixed-layout books get a basic view. Whether it earns its place is the open question. |
+| **Wider image formats** | TIFF (easy, extended library). Camera RAW (CR2, NEF, ARW, DNG) by extracting the embedded JPEG preview. HEIC/HEIF only if a dependency is justified: no pure-Go decoder exists, and it would break the stdlib-only browser build. JPEG XL skipped until Go support matures. |
 
 ## After that, if it proves useful
 

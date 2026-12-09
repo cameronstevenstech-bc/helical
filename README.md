@@ -75,7 +75,7 @@ Command line:
 ## Controls
 
 - **Wheel** scrolls with easing and snaps to the nearest item after 160 ms. It is speed-sensitive: scroll slowly and each notch moves one item gently; scroll fast and it speeds up (up to about one and a half times as far per notch). A trackpad glide stays proportional. **Vertical drag** also scrolls (a move under 4 px is a click).
-- **Click** an item that is not at the front to bring it to the front; **click the front item** to enter/open it. **Right-click** opens a menu of the actions for the front item, each with its key (Open, Show in folder, Select, Copy, Cut, Paste, Rename, Delete, New folder, New file). **Mouse button 4** goes up.
+- **Click** an item that is not at the front to bring it to the front; **click the front item** to enter/open it. **Right-click** opens a menu of the actions for an item, each with its key (Open, Show in folder, Select, Copy, Cut, Paste, Rename, Delete, New folder, New file). In the native build from 1.1.0-beta.2 the menu opens on the item you right-clicked, without spinning the helix, and on empty space it is the folder's menu; Settings → Mouse switches back to the 1.0 way (the item comes to the front first). The browser build keeps the 1.0 way. **Mouse button 4** goes up.
 - Keys: `↑ ↓ j k`, `PgUp/PgDn` (±10), `Home/End`, `Enter` (acts on the target item, not the one still animating),
   `Backspace`, `Alt+←` or `Alt+↑` (up), `~` (home), `/` (filter), `?` (About), `,` or `Ctrl+,` (Settings), `Esc` (close preview / clear filter), `Space` (play/pause audio; in the file list it selects), `Insert` (select and move on), keypad `+` / `-` (select / unselect, one way each), `Ctrl+Home` (home folder), `F2` (rename), `Ctrl+↑/↓` (move without selecting), `Shift+F10` or the Menu key (the right-click menu, from the keyboard), `F9` (show or hide the File actions slide-out), `F1` (show or hide the help slide-out: a short list of these shortcuts), `P` (document preview tab), any letter (jump to the next item starting with it).
 - Each folder's scroll position is remembered while you move around. Going up focuses the folder you came from.
@@ -92,6 +92,17 @@ Archive files open like folders: click one, press Enter, or use its **Browse** b
 - Password-protected zip members are listed but cannot be previewed or opened ("password protected"). Archives inside archives, 7z, rar and xz are not supported (they would need third-party code).
 - Members whose names try to climb out of the archive (`../x`) are not listed. Decompression bombs are limited by the size caps above and a scan limit for compressed tar files (2 GB read, 20 s).
 - Very large compressed tar files (`.tar.gz`) have to be read through once to list them, so they can take a few seconds to open.
+
+## Servers (SFTP)
+
+In the **native build** from 1.1.0-beta.1 (see `native/README.md`); the browser build had a preview of it in 1.1.0-alpha.2, which is not released. **Servers** (next to the ~ button) connects to another computer over SFTP, the file part of SSH: a Raspberry Pi, a Linux machine, a NAS or a web host that offers SSH. Its folders then open on the helix like any other, with `sftp://name/path` in the path bar.
+
+- **Connecting.** The list shows the hosts in your `~/.ssh/config` and servers you have used before. Or type one: `raspberrypi.local`, `pi@raspberrypi.local`, `me@example.org:2222`. Your `~/.ssh/config` is read for `HostName`, `User`, `Port` and `IdentityFile` (`Match` blocks and `Include` are not read).
+- **Logging in.** Your SSH keys and a running ssh-agent are tried first. If the server wants a password, Helical asks for it. The password is kept in memory only, until you quit or press **Disconnect**, and is never written anywhere.
+- **The fingerprint.** The first time you connect to a server, Helical shows its fingerprint and asks whether to trust it. On the server, `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` shows the same one. Trusted servers are remembered in Helical's own `known_hosts` (in its settings folder, for example `~/.config/helical/known_hosts`). Servers already in your `~/.ssh/known_hosts` are recognised without asking; that file is read, never changed. If a server later shows a different fingerprint, Helical refuses to connect and says which file holds the old one.
+- **What works on a server:** browse, preview, Open (a temporary copy is fetched first), Copy and Paste in both directions and between servers, Rename (F2), New folder, New file, and Delete (asks first, removes links rather than what they point to). Uploads are written to a hidden temporary name, checked for size and only then renamed into place; nothing is overwritten.
+- **Not on a server yet:** Move (Cut + Paste), Send to Zip, Flatten, playlists, folder sizes and Show in folder. Copy, then Delete the originals, does what Move would.
+- **Raspberry Pi:** SSH is off by default on Raspberry Pi OS (turn it on with `sudo raspi-config`, Interface Options, SSH). A `.local` name relies on your network's mDNS; on Linux Helical asks the system resolver (`getent`) when Go's own lookup cannot find it. If the name still is not found, use the Pi's IP address (`hostname -I` on the Pi).
 
 ## Installers
 
@@ -225,6 +236,7 @@ Click the **gear** next to the **?** at the bottom left, or press **,** (or **Ct
 - **Largest folder listing**: 5,000, 20,000 (default), 50,000 or 100,000 items. A bigger list is slower and uses more memory; the yellow notice still tells you when a list was cut short. If you start the program with `-max`, that number wins for the run and the dialog shows it as fixed.
 - **Size**: the browser build has no size setting of its own, because your browser's zoom (**Ctrl and +**, **Ctrl and −**) already does the job and works with the helix. The native build has one (100% to 200%).
 
+- **Match my desktop theme** (added in 1.1.0-alpha.1; off by default): the soft background behind the helix takes its colour from your desktop's accent colour and follows it when it changes. Buttons, the helix and everything functional stay blue, and the background is never lighter than today's, so text stays as readable. It is ignored with High contrast or when your system forces its own colours, and a grey or white accent keeps the blue. It needs a browser that shares the system accent colour (Firefox and Safari do; some Chrome and Edge builds do not, and then the checkbox is disabled). The native build does not have it yet.
 ## Remembered between runs
 
 The program remembers where you left off, in `state.json` in your user config folder
@@ -285,6 +297,7 @@ then purged, then reset). The requested folder itself is always re-scanned.
 - No inline scripts or styles; file names reach the DOM only through `textContent`; no `innerHTML`.
 - `/api/open` needs an absolute path, `Content-Type: application/json` and a body under 64 KB. Risky extensions
   (`exe com bat cmd ps1 … sh app command desktop`) return 409 unless `-allow-exec`; the UI then offers "Show in folder".
+- Servers: passwords live in memory only. Fingerprints are checked on every connection; a changed one is refused. A server path is never given to the shell; files from a server that can run code are not opened.
 - Any local process can read the token by fetching `/`. This is a single-user local tool, not a multi-user service.
 - `/api/quit` (POST, token required) stops the program. `ReadHeaderTimeout` is 5 s. The tool reads anything the current user can read. It writes and deletes only when you ask (new items, paste, zip, rename, Delete), and Delete always asks first.
 

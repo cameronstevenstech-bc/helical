@@ -11,7 +11,7 @@ func (s *server) handleHash(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusMethodNotAllowed, "method", "GET only")
 		return
 	}
-	p, err := cleanAbs(r.URL.Query().Get("path"))
+	p, err := cleanAny(r.URL.Query().Get("path"))
 	if err != nil || p == "" {
 		writeErr(w, http.StatusBadRequest, "bad_path", "an absolute path is required")
 		return
@@ -30,7 +30,9 @@ func (s *server) handleHash(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusUnprocessableEntity, "encrypted", "this file is password protected")
 			return
 		}
-		mapErr(w, err)
+		if !writeRemoteErr(w, err) {
+			mapErr(w, err)
+		}
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"algo": algo, "hash": sum, "bytes": n})

@@ -160,6 +160,10 @@ func (g *Game) pasteC(confirmed bool) {
 		g.toast("Open a folder to paste into")
 		return
 	}
+	if g.cut && anyRemote(g.list.Path, g.clip) {
+		g.toast("Moving to or from a server is not available yet: Copy, Paste, then delete the originals")
+		return
+	}
 	if g.cut && !confirmed && len(g.clip) >= bigMove {
 		g.modal = &modalState{title: "Move " + fmtN(int64(len(g.clip))) + " items?", ok: "Move",
 			body: "Paste will move " + fmtN(int64(len(g.clip))) + " items here. Each original is removed once its copy is complete.",
@@ -477,6 +481,7 @@ func (g *Game) drawOpsDrawer(dst *ebiten.Image) {
 	}
 	g.addRegion(off-12*u, y, full+12*u-tabW, h, func() {}) // the bar's own background: clicks stop here
 	here := g.list != nil && g.list.Path != ""
+	srv := g.onServer()
 	x, by, bh := off+pad, y+pad, 30*u
 	shift := ebiten.IsKeyPressed(ebiten.KeyShift)
 	for i, k := range []struct {
@@ -502,10 +507,10 @@ func (g *Game) drawOpsDrawer(dst *ebiten.Image) {
 			}
 		}},
 		{"paste", "Paste", !here || g.flat || len(g.clip) == 0 || g.pasting != nil, g.paste},
-		{"zip", zipLabel(g.moving()), !here || len(g.entries) == 0 || g.pasting != nil, func() { g.zipSel(ebiten.IsKeyPressed(ebiten.KeyShift) || g.moveLatch) }},
-		{"move", "Move", !here || len(g.entries) == 0 || g.pasting != nil, func() { g.moveLatch = !g.moveLatch; ebiten.ScheduleFrame() }},
-		{"playlist", "Playlist", !here || g.musicCount() == 0 || g.pasting != nil, g.playlistSel},
-		{"flatten", flatLabel(g.flat), !here, g.toggleFlat},
+		{"zip", zipLabel(g.moving()), !here || len(g.entries) == 0 || g.pasting != nil || srv, func() { g.zipSel(ebiten.IsKeyPressed(ebiten.KeyShift) || g.moveLatch) }},
+		{"move", "Move", !here || len(g.entries) == 0 || g.pasting != nil || srv, func() { g.moveLatch = !g.moveLatch; ebiten.ScheduleFrame() }},
+		{"playlist", "Playlist", !here || g.musicCount() == 0 || g.pasting != nil || srv, g.playlistSel},
+		{"flatten", flatLabel(g.flat), !here || srv, g.toggleFlat},
 	} {
 		fn := k.fn
 		if g.opsT < 0.6 {

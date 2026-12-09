@@ -6,7 +6,6 @@ package main
 
 import (
 	"image/color"
-	"path/filepath"
 	"strings"
 	"time"
 	"unicode"
@@ -44,6 +43,10 @@ type namePrompt struct {
 	date                          bool
 	focus                         int
 	sources                       []string // playlist: what goes in it
+	note                          string   // connect / password: a line of explanation instead of the date and result lines
+	mask                          bool     // password: show dots, not the text
+	conn                          string   // password: the server
+	then                          func(home string)
 	chipRects                     [][4]float64
 	nameRect, otherRect, dateRect [4]float64
 }
@@ -91,6 +94,9 @@ func (np *namePrompt) moveTo(i int) {
 
 func (np *namePrompt) hasType() bool { return np.kind == "file" }
 
+// isServer is the connect or password dialog: no file type, no date, no "will be called" line.
+func (np *namePrompt) isServer() bool { return np.kind == "connect" || np.kind == "password" }
+
 func (np *namePrompt) ext() string {
 	switch {
 	case np.fixedExt != "":
@@ -120,6 +126,9 @@ func (np *namePrompt) order() []int {
 	o := []int{fName}
 	if np.hasType() {
 		o = append(o, fType)
+	}
+	if np.isServer() {
+		return append(o, fOK, fCancel)
 	}
 	return append(o, fDate, fOK, fCancel)
 }
@@ -180,7 +189,7 @@ func (g *Game) startRename() {
 		g.toast("Nothing to rename")
 		return
 	}
-	np := &namePrompt{kind: "rename", parent: filepath.Dir(e.Path), target: e.Path, isDir: e.Dir, text: e.Name, fresh: true,
+	np := &namePrompt{kind: "rename", parent: dirOf(e.Path), target: e.Path, isDir: e.Dir, text: e.Name, fresh: true,
 		title: "Rename", label: "New name", okText: "Rename", lead: "Will be renamed to", whereLead: "In"}
 	if !e.Dir {
 		stem, _ := splitExt(e.Name)
@@ -193,6 +202,27 @@ func (g *Game) startRename() {
 // npSubmit does the job. A problem is shown in the dialog, which stays open.
 func (g *Game) npSubmit() {
 	np := g.np
+	switch np.kind {
+	case "connect":
+		if strings.TrimSpace(np.text) == "" || strings.ContainsAny(strings.TrimSpace(np.text), " \t") {
+			np.err, np.focus = "Type a server as name, user@name or user@name:port.", fName
+			return
+		}
+		g.np = nil
+		g.connectTo(np.text)
+		return
+	case "password":
+		if np.text == "" {
+			np.err, np.focus = "Type the password first.", fName
+			return
+		}
+		pw := np.text
+		np.text = ""
+		g.np = nil
+		g.toast("Connecting…")
+		g.connect(np.conn, pw, "", np.then)
+		return
+	}
 	if strings.TrimSpace(np.text) == "" {
 		np.err = "Type a name first."
 		np.focus = fName
@@ -265,7 +295,7 @@ func (g *Game) npInput() {
 			continue
 		}
 		if np.focus == fName {
-			if len([]rune(np.text)) < 200 || np.fresh {
+			if len([]rune(np.text)) < 300 || np.fresh {
 				np.insert(r)
 			}
 		} else if len(np.extText) < 16 {
@@ -353,6 +383,12 @@ func (g *Game) drawNamePrompt(dst *ebiten.Image) {
 		}
 	}
 	bh := 20*u + 30*u + 22*u + 20*u + 34*u + 12*u + 24*u + 20*u + 4*u + 48*u
+	if np.isServer() {
+		bh -= 20*u + 16*u + 22*u // no date checkbox and no "will be called" line
+		if np.note != "" {
+			bh += 22 * u
+		}
+	}
 	if np.hasType() {
 		bh += 20*u + float64(rows)*30*u + 22*u
 		if np.extIdx >= len(extChoices) {
@@ -436,6 +472,20 @@ func (g *Game) drawNamePrompt(dst *ebiten.Image) {
 			cy += 28*u + 12*u
 		}
 	}
+	if np.isServer() {
+		if np.note != "" {
+			drawText(dst, ellipsize(np.note, fw, 12*u, false), fx, cy, 12*u, colMute, false, alignLeft)
+			cy += 22 * u
+		}
+		if np.err != "" {
+			drawText(dst, ellipsize(np.err, fw, 12.5*u, false), fx, cy, 12.5*u, hex("#ffb4a8"), false, alignLeft)
+		}
+		by := y + bh - 46*u
+		okw, cnw := 120*u, 90*u
+		g.dlgBtn(dst, x+bw-20*u-okw, by, okw, 32*u, np.okText, true, np.focus == fOK, g.npSubmit)
+		g.dlgBtn(dst, x+bw-20*u-okw-10*u-cnw, by, cnw, 32*u, "Cancel", false, np.focus == fCancel, func() { g.np = nil })
+		return
+	}
 	// date checkbox
 	bx, bsz := fx, 20*u
 	np.dateRect = [4]float64{bx, cy, fw, bsz}
@@ -512,6 +562,10 @@ func (g *Game) drawNameText(dst *ebiten.Image, fx, fy, fh, inner float64) {
 		off++
 	}
 	s := string(rs[off:])
+	if np.mask { // a password: dots only, and they are measured as dots
+		rs = []rune(strings.Repeat("•", len(rs)))
+		s = string(rs[off:])
+	}
 	if np.fresh {
 		sw, _ := measure(string(rs[off:cur]), 14*u, false)
 		fillRRect(dst, fx+9*u, fy+5*u, sw+2*u, fh-10*u, 3*u, withA(colAccent, 0.55))

@@ -246,6 +246,11 @@ func (s *server) handleStats(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusMethodNotAllowed, "method", "GET only")
 		return
 	}
+	if isRemote(r.URL.Query().Get("path")) { // folder sizes on a server: not yet (they would walk the whole server)
+		w.Header().Set("Content-Type", "application/x-ndjson")
+		_, _ = w.Write([]byte("{\"done\":true}\n"))
+		return
+	}
 	p, err := cleanAbs(r.URL.Query().Get("path"))
 	if err != nil || p == "" {
 		writeErr(w, http.StatusBadRequest, "bad_path", "an absolute path is required")

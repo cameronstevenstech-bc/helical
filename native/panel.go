@@ -178,7 +178,11 @@ func (g *Game) drawPanel(screen *ebiten.Image, px, py, pw, ph float64) {
 		}
 		g.btn(dst, x, y, ow+30*u, bh, openLabel, false, true, false, openFn)
 		rw, _ := measure("Show in folder", 13*u, false)
-		g.btn(dst, x+ow+30*u+8*u, y, rw+26*u, bh, "Show in folder", false, false, false, revFn)
+		if isRemote(ent.Path) { // a file on a server has no folder on this computer to show
+			rw = -26*u - 8*u
+		} else {
+			g.btn(dst, x+ow+30*u+8*u, y, rw+26*u, bh, "Show in folder", false, false, false, revFn)
+		}
 		selLabel := "Select"
 		if g.picked[ent.Path] {
 			selLabel = "Unselect"
@@ -209,7 +213,10 @@ func (g *Game) drawPanel(screen *ebiten.Image, px, py, pw, ph float64) {
 		}
 		if !e.Dir {
 			y += 6*u + g.drawHash(dst, e, x, y+6*u, w, visible)
-			if isM3UExt(e.Ext) {
+			if isM3UExt(e.Ext) && isRemote(e.Path) {
+				drawText(dst, "Playlists on a server cannot be opened here yet.", x, y+18*u, 12.5*u, colMute, false, alignLeft)
+				y += 30 * u
+			} else if isM3UExt(e.Ext) {
 				y = g.drawM3U(dst, e, x, y+10*u, w, py, cph, visible)
 			}
 		}

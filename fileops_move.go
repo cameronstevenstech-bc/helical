@@ -29,6 +29,9 @@ func resolved(p string) string {
 // moveInto moves every source into the folder dest. It renames when it can; across drives it copies, and removes
 // the original only when everything under it was copied. Nothing in dest is overwritten.
 func moveInto(ctx context.Context, dest string, sources []string) (*opResult, error) {
+	if anyRemote(dest, sources) {
+		return nil, errors.New("moving to or from a server is not available yet: copy, then delete the original")
+	}
 	dir, err := realDir(dest)
 	if err != nil {
 		return nil, err
@@ -141,6 +144,9 @@ func zipBaseName(dir string, sources []string) string {
 // are removed afterwards, but only those that were stored completely and only after the finished zip was read back
 // and every checksum matched.
 func zipInto(ctx context.Context, dest string, sources []string, move bool) (*opResult, error) {
+	if anyRemote(dest, sources) {
+		return nil, errors.New("Send to Zip is not available for files on a server yet")
+	}
 	dir, err := realDir(dest)
 	if err != nil {
 		return nil, err

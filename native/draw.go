@@ -50,13 +50,17 @@ func (g *Game) btn(dst *ebiten.Image, x, y, w, h float64, label string, on, prim
 }
 
 func (g *Game) ensureBg() {
-	if g.bg != nil && g.bgW == g.W && g.bgH == g.H {
+	stops := g.bgWanted()
+	if g.bg != nil && g.bgW == g.W && g.bgH == g.H && g.bgStopsNow == stops {
 		return
 	}
-	g.bgW, g.bgH = g.W, g.H
+	g.bgW, g.bgH, g.bgStopsNow = g.W, g.H, stops
+	if g.bg != nil {
+		g.bg.Deallocate()
+	}
 	g.bg = ebiten.NewImage(g.W, g.H)
 	hh := 56 * g.sc
-	g.bg.WritePixels(bgPixels(g.W, g.H, hh))
+	g.bg.WritePixels(bgPixelsStops(g.W, g.H, hh, stops))
 	rect(g.bg, 0, hh-1, float64(g.W), 1, withA(colAccent, 0.3))
 }
 
@@ -155,7 +159,11 @@ func (g *Game) drawHeader(dst *ebiten.Image) {
 	g.btn(dst, x, by, w, bh, "↑ Up", false, false, g.list == nil || !g.list.HasParent, g.up)
 	x += w + 6*u
 	g.btn(dst, x, by, 38*u, bh, "~", false, false, false, g.home)
-	x += 38*u + 10*u
+	x += 38*u + 6*u
+	stw, _ := measure("Servers", 13*u, false)
+	sbx, sbw := x, stw+24*u
+	g.btn(dst, sbx, by, sbw, bh, "Servers", g.onServer(), false, false, func() { g.openServers(sbx, by+bh+4*u, false) })
+	x += sbw + 10*u
 
 	// right side, laid out from the right edge
 	r := float64(g.W) - 14*u

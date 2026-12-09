@@ -7,8 +7,10 @@ package main
 type userPrefs struct {
 	ReduceMotion *bool `json:"reduceMotion,omitempty"` // nil: follow the operating system
 	HighContrast bool  `json:"highContrast,omitempty"`
-	Limit        int   `json:"limit,omitempty"` // entries per listing; 0: the default
-	Scale        int   `json:"scale,omitempty"` // interface size in percent; used by the native build only; 0: 100
+	Limit        int   `json:"limit,omitempty"`       // entries per listing; 0: the default
+	Scale        int   `json:"scale,omitempty"`       // interface size in percent; used by the native build only; 0: 100
+	ThemeMatch   bool  `json:"themeMatch,omitempty"`  // the background gradient follows the desktop theme
+	MenuToFront  bool  `json:"menuToFront,omitempty"` // native: right-click spins the item to the front first (the 1.0 way); false: the menu opens on the item where you clicked
 }
 
 const defaultLimit = 20000
@@ -47,5 +49,5 @@ func (p userPrefs) equal(q userPrefs) bool {
 	if p.ReduceMotion != nil && *p.ReduceMotion != *q.ReduceMotion {
 		return false
 	}
-	return p.HighContrast == q.HighContrast && p.Limit == q.Limit && p.Scale == q.Scale
+	return p.HighContrast == q.HighContrast && p.Limit == q.Limit && p.Scale == q.Scale && p.ThemeMatch == q.ThemeMatch && p.MenuToFront == q.MenuToFront
 }

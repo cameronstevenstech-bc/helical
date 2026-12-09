@@ -132,6 +132,9 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("/api/caps", s.handleCaps)
 	mux.HandleFunc("/api/pdftext", s.handlePDFText)
 	mux.HandleFunc("/api/hash", s.handleHash)
+	mux.HandleFunc("/api/servers", s.handleServers)
+	mux.HandleFunc("/api/servers/connect", s.handleServerConnect)
+	mux.HandleFunc("/api/servers/disconnect", s.handleServerDisconnect)
 	return s.secure(mux)
 }
 
@@ -280,6 +283,10 @@ func (s *server) handleList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	raw := r.URL.Query().Get("path")
+	if isRemote(raw) {
+		s.handleRemoteList(w, r, raw)
+		return
+	}
 	if raw == "~" { // the Home button / "~" key: the person's home folder
 		if home, herr := os.UserHomeDir(); herr == nil {
 			raw = home
@@ -461,6 +468,10 @@ func (s *server) handleOpen(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		writeErr(w, http.StatusBadRequest, "bad_json", "invalid JSON")
+		return
+	}
+	if isRemote(req.Path) {
+		s.openRemote(w, req.Path, req.Reveal)
 		return
 	}
 	p, err := cleanAbs(req.Path)

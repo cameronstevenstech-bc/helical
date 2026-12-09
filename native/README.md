@@ -1,7 +1,7 @@
 # Helical Browser Desktop: native version
 
 The same helix file browser as the parent folder, but **drawn in its own window with no web browser involved**.
-It is a separate build; the browser-window build in the parent folder is unchanged.
+From 1.1 this is **the** Helical: new features go into this build only. The browser-window build in the parent folder stays as it was in 1.0 (security fixes only); it remains the build for screen-reader users.
 
 ## What is different from the browser-window build
 
@@ -10,7 +10,7 @@ It is a separate build; the browser-window build in the parent folder is unchang
 | Window | a Chrome/Edge/Chromium "app window" | its own window, drawn with [Ebitengine](https://ebitengine.org) |
 | Needs an installed browser | yes (Chromium family, or a tab in the default browser) | **no** |
 | Local web server, token, CSP | yes | **none** (nothing listens on the network) |
-| Dependencies | Go standard library only | Ebitengine v2.8.8 and its dependencies |
+| Dependencies | Go standard library only (1.0) | Ebitengine v2.8.8 and its dependencies; for servers, `golang.org/x/crypto` and `github.com/pkg/sftp` |
 | cgo | never | **Windows: no. Linux and macOS: yes** (build on that OS) |
 | Folder scanner, hard-link stats, index, open/reveal, remembered state | shared logic (copied into this module) | same logic |
 
@@ -179,6 +179,17 @@ The native window is drawn entirely by the graphics library, and I found no read
 - Each checksum has a **Copy** button (no Shift-click or right-click needed).
 - There is no operating-system reduced-motion signal here; use **Settings** (gear at the bottom left, or **,**) for reduced motion, a brighter-text contrast option and interface size (100–200%).
 
+## Servers (SFTP)
+
+The **Servers** button (next to ~) connects to another computer over SFTP, the file part of SSH: a Raspberry Pi, a Linux machine, a NAS or a web host with SSH. Its folders then open on the helix like any other, with the server first in the path bar.
+
+- **The Servers menu** lists the servers you are connected to, the hosts in your `~/.ssh/config` and servers used before (with Disconnect and Forget), then **Connect to a server…**, where you type `name`, `user@name` or `user@name:port`. You can also start the program on a server folder: `helical-native -path sftp://pi@raspberrypi.local/home/pi`.
+- **Password:** your SSH keys and a running ssh-agent are tried first (agent on Linux and macOS). If the server wants a password it is asked for, kept in memory until you quit or Disconnect, and never saved. The typing shows as dots.
+- **Fingerprint:** the first time, Helical shows the server's fingerprint (the same one `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` shows on the server) and asks. Only the **Trust and connect** button accepts it; Enter there means Cancel. Trusted servers are remembered in Helical's own `known_hosts`; servers already in `~/.ssh/known_hosts` are recognised without asking. A server whose fingerprint has changed is refused.
+- **Works on a server:** browse, preview, Open (a temporary copy is fetched first), Copy and Paste both ways and between servers, Rename (F2), New folder, New file, Delete (asks first). Uploads are written to a hidden temporary name, size-checked, then renamed into place; nothing is overwritten. A dropped connection is reopened once by itself.
+- **Not on a server yet** (greyed, or a message says so): Move (Cut + Paste), Send to Zip, Flatten, playlists, folder sizes, Show in folder.
+- **Raspberry Pi:** SSH is off by default on Raspberry Pi OS (`sudo raspi-config`, Interface Options, SSH). If `raspberrypi.local` is not found, use the Pi's IP address (`hostname -I` on the Pi).
+
 ## Settings
 
 Click the **gear** next to the **?** at the bottom left, or press **,** (or **Ctrl+,**). A dialog opens over the app; **Tab** moves between its parts, **Space** or **Enter** changes one, **←/→** pick a size or a limit, **Esc** or **Done** closes it. Changes apply straight away and are remembered in `native-state.json`. **Reset to defaults** undoes them all.
@@ -186,6 +197,8 @@ Click the **gear** next to the **?** at the bottom left, or press **,** (or **Ct
 - **Reduce motion**: lists jump instead of gliding and the folder-entry spin is skipped. There is no operating-system signal for this in the native build, so the switch is the only way.
 - **High contrast**: brighter text. (The browser build also strengthens outlines and follows the system's contrast setting; the native build does not yet.)
 - **Interface size**: 100%, 125%, 150% or 200%, on top of your display's own scaling. At large sizes in a small window the program name in the top bar is dropped so the buttons never overlap.
+- **Match my desktop theme** (Appearance): the soft background behind the helix takes the hue of your desktop's accent colour and follows it when it changes (checked every few seconds). Buttons, focus rings and the helix stay blue, and the background is never lighter than the usual blue, so text keeps its contrast. A grey accent gives a neutral grey. Not used with High contrast. The accent colour comes from KDE Plasma (`AccentColor` in `~/.config/kdeglobals`), GNOME 47 or later (`gsettings`), Windows (the accent colour in Personalisation) or macOS (System Settings, Appearance). If none is found, the background stays blue and the dialog says so.
+- **Right-click opens the menu where I click** (Mouse; on by default from 1.1.0-beta.2): the right-click menu opens at the pointer and is about the item you clicked, and the helix stays still while you choose. Picking an action then brings that item to the front and does it (so a Rename or Delete dialog shows the right item). Right-click on empty space gives the folder's menu (Paste, New folder, New file). Switch it off for the 1.0 way: the clicked item spins to the front first and the menu is about it. The Menu key and Shift+F10 always open the menu for the front item.
 - **Largest folder listing**: 5,000, 20,000 (default), 50,000 or 100,000 items. If you start the program with `-max`, that number wins for the run and the dialog shows it as fixed.
 
 ## When the list is not everything (limits and big moves)

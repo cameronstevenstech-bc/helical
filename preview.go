@@ -34,13 +34,17 @@ func (s *server) regularFile(w http.ResponseWriter, r *http.Request) (*os.File, 
 		writeErr(w, http.StatusMethodNotAllowed, "method", "GET only")
 		return nil, nil, "", false
 	}
-	p, err := cleanAbs(r.URL.Query().Get("path"))
+	p, err := cleanAny(r.URL.Query().Get("path"))
 	if err != nil || p == "" {
 		writeErr(w, http.StatusBadRequest, "bad_path", "an absolute path is required")
 		return nil, nil, "", false
 	}
 	if rp, err := realFile(p); err != nil {
-		if errors.Is(err, errEncrypted) {
+		if writeRemoteErr(w, err) {
+			// a password or fingerprint is needed first
+		} else if isRemote(p) && !errors.Is(err, fs.ErrNotExist) {
+			writeErr(w, http.StatusBadGateway, "server", err.Error())
+		} else if errors.Is(err, errEncrypted) {
 			writeErr(w, http.StatusUnprocessableEntity, "encrypted", "this file is password protected")
 		} else if errors.Is(err, fs.ErrNotExist) {
 			mapErr(w, err)

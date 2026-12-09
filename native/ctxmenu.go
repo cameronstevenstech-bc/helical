@@ -10,8 +10,10 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 )
 
-// The right-click menu: the actions that apply to the front item (or the Select list), each with its key.
-// Always about the front item, wherever the pointer is. Arrow keys, Home/End, Enter or Space to choose, Esc to close.
+// The right-click menu: the actions that apply to one item (or the Select list), each with its key.
+// With the mouse it is about the item under the pointer and the helix stays still until an action is chosen; on empty
+// space it is about the folder. With "Right-click spins the item to the front" in Settings (the 1.0 way), or from the
+// keyboard, it is about the front item. Arrow keys, Home/End, Enter or Space to choose, Esc to close.
 
 type ctxItem struct {
 	label, key string
@@ -23,7 +25,8 @@ type ctxMenu struct {
 	x, y  float64 // where it was asked for (pixels); drawing keeps it on screen
 	head  string
 	items []ctxItem
-	focus int // -1: nothing lit yet (opened with the mouse)
+	focus int    // -1: nothing lit yet (opened with the mouse)
+	on    string // path of the item the menu is about when that is not the front item; "" otherwise
 }
 
 func (g *Game) ctxItems(e *entry) []ctxItem {
@@ -39,7 +42,7 @@ func (g *Game) ctxItems(e *entry) []ctxItem {
 			open = "Open folder"
 		}
 		rows = append(rows, ctxItem{label: open, key: "Enter", fn: func() { g.openEntry(e) }})
-		rows = append(rows, ctxItem{label: "Show in folder", fn: func() { g.reveal(e) }})
+		rows = append(rows, ctxItem{label: "Show in folder", fn: func() { g.reveal(e) }, off: isRemote(e.Path)})
 		if g.pvTabVisible() {
 			rows = append(rows, ctxItem{label: "Preview", key: "P", fn: g.pvToggle})
 		}
@@ -67,8 +70,21 @@ func (g *Game) ctxItems(e *entry) []ctxItem {
 	return rows
 }
 
-func (g *Game) openCtx(x, y float64, viaKey bool) {
-	e := g.cur()
+func (g *Game) openCtx(x, y float64, viaKey bool) { g.openCtxFor(g.cur(), x, y, viaKey) }
+
+// openCtxAt opens the menu where the mouse was right-clicked, about the item under it (i), or the folder when i < 0.
+func (g *Game) openCtxAt(i int, x, y float64) {
+	if i < 0 || i >= len(g.view) {
+		g.openCtxFor(nil, x, y, false)
+		return
+	}
+	g.openCtxFor(&g.view[i], x, y, false)
+	if i != g.sel() {
+		g.cm.on = g.view[i].Path
+	}
+}
+
+func (g *Game) openCtxFor(e *entry, x, y float64, viaKey bool) {
 	head := "This folder"
 	if e != nil {
 		head = e.Name
@@ -185,7 +201,22 @@ func (g *Game) ctxRun(i int) {
 	if it.off || it.sep {
 		return
 	}
+	on := g.cm.on
 	g.closeCtx()
+	if on != "" { // the actions work on the front item, so bring this one forward first
+		i := -1
+		for k := range g.view {
+			if g.view[k].Path == on {
+				i = k
+				break
+			}
+		}
+		if i < 0 {
+			g.toast("That item is no longer in this list.")
+			return
+		}
+		g.setTarget(float64(i))
+	}
 	it.fn()
 }
 

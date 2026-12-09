@@ -7,6 +7,7 @@ package main
 import (
 	"image/color"
 	"math"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
@@ -16,6 +17,8 @@ const (
 	sReduce = iota // the parts of the dialog that can have the keyboard focus
 	sContrast
 	sScale
+	sTheme
+	sMenu
 	sLimit
 	sReset
 	sDone
@@ -99,6 +102,19 @@ func (g *Game) toggleReduce() {
 func (g *Game) toggleContrast() {
 	p := g.prefs
 	p.HighContrast = !p.HighContrast
+	g.setPrefs(p)
+}
+
+func (g *Game) toggleTheme() {
+	p := g.prefs
+	p.ThemeMatch = !p.ThemeMatch
+	g.theme.checked = time.Time{} // read the accent colour straight away
+	g.setPrefs(p)
+}
+
+func (g *Game) toggleMenuThere() {
+	p := g.prefs
+	p.MenuToFront = !p.MenuToFront
 	g.setPrefs(p)
 }
 
@@ -187,6 +203,10 @@ func (g *Game) setInput() {
 			g.toggleReduce()
 		case sContrast:
 			g.toggleContrast()
+		case sTheme:
+			g.toggleTheme()
+		case sMenu:
+			g.toggleMenuThere()
 		case sReset:
 			g.resetSettings()
 		case sDone:
@@ -257,7 +277,7 @@ func (g *Game) drawSettings(dst *ebiten.Image) {
 	u, s := g.sc, g.set
 	rect(dst, 0, 0, float64(g.W), float64(g.H), color.NRGBA{0, 0, 0, 150})
 	bw := math.Min(500*u, float64(g.W)-40*u)
-	bh := math.Min(486*u, float64(g.H)-40*u)
+	bh := math.Min(690*u, float64(g.H)-40*u)
 	x, y := (float64(g.W)-bw)/2, (float64(g.H)-bh)/2
 	fillRRect(dst, x, y, bw, bh, 10*u, colAccent)
 	fillRRect(dst, x+u, y+u, bw-2*u, bh-2*u, 9*u, hex("#0a2147"))
@@ -272,6 +292,19 @@ func (g *Game) drawSettings(dst *ebiten.Image) {
 	cy = g.drawCheck(dst, fx, cy, g.prefs.HighContrast, s.kb && s.focus == sContrast, "High contrast", "Brighter text.", fw, g.toggleContrast)
 	drawText(dst, "Interface size", fx, cy+6*u, 14*u, colFg, false, alignLeft)
 	cy = g.drawChips(dst, fx, cy+20*u, fw, scaleChoices, g.curScale(), func(v int) string { return fmtN(int64(v)) + "%" }, s.kb && s.focus == sScale, false, g.pickScale) + 16*u
+	drawText(dst, "Appearance", fx, cy+8*u, 12.5*u, colAccent, true, alignLeft)
+	rect(dst, fx, cy+20*u, fw, u, withA(colAccent, 0.45))
+	cy += 28 * u
+	themeNote := "The soft background behind the helix takes its colour from your desktop theme and follows it when it changes. Buttons and the helix stay blue. Not used with High contrast."
+	if g.prefs.ThemeMatch && !g.theme.ok && !g.theme.checked.IsZero() && !g.theme.checking {
+		themeNote = "No accent colour was found on this desktop, so the background stays blue."
+	}
+	cy = g.drawCheck(dst, fx, cy, g.prefs.ThemeMatch, s.kb && s.focus == sTheme, "Match my desktop theme", themeNote, fw, g.toggleTheme)
+	drawText(dst, "Mouse", fx, cy+8*u, 12.5*u, colAccent, true, alignLeft)
+	rect(dst, fx, cy+20*u, fw, u, withA(colAccent, 0.45))
+	cy += 28 * u
+	cy = g.drawCheck(dst, fx, cy, !g.prefs.MenuToFront, s.kb && s.focus == sMenu, "Right-click opens the menu where I click",
+		"The menu is about the item under the pointer and the helix stays still until you choose an action. On empty space it is about the folder. Off: the item spins to the front first.", fw, g.toggleMenuThere)
 	rect(dst, fx, cy+4*u, fw, u, withA(colAccent, 0.25))
 	cy += 14 * u
 	drawText(dst, "Largest folder listing", fx, cy+6*u, 14*u, colFg, false, alignLeft)

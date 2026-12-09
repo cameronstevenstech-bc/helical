@@ -404,6 +404,7 @@ func sweepOldCaches() {
 
 // cleanupArchiveCache deletes this run's extracted files.
 func cleanupArchiveCache() {
+	remoteDisconnectAll()
 	if aDir != "" {
 		os.RemoveAll(aDir)
 	}
@@ -411,6 +412,9 @@ func cleanupArchiveCache() {
 
 // realFile returns a path on disk for p: p itself, or for a file inside an archive a temporary extracted copy.
 func realFile(p string) (string, error) {
+	if isRemote(p) { // a file on a server: a temporary downloaded copy
+		return remoteFetch(p)
+	}
 	arch, inner, ok := splitVirtual(p)
 	if !ok || inner == "" {
 		if ok {

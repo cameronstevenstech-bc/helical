@@ -72,6 +72,8 @@ func main() {
 				start, focus = saved.Path, saved.Focus
 			}
 		}
+	} else if isRemote(start) {
+		// a server folder (sftp://name/path): kept as given; opening it asks for what the server needs
 	} else if abs, err := filepath.Abs(start); err == nil {
 		start = abs
 	}
@@ -101,7 +103,9 @@ func main() {
 	if *showSet {
 		g.openSettings()
 	}
-	if err := ebiten.RunGameWithOptions(g, &ebiten.RunGameOptions{X11ClassName: wmClass, X11InstanceName: wmClass}); err != nil {
+	err := ebiten.RunGameWithOptions(g, &ebiten.RunGameOptions{X11ClassName: wmClass, X11InstanceName: wmClass})
+	cleanupArchiveCache() // this run's temporary copies (archives, server files) go, and server connections close
+	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

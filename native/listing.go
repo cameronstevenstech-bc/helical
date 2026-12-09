@@ -59,6 +59,9 @@ func listDir(p string, showHidden bool, max int) (*listResp, error) {
 
 // listDirOpt lists a folder, or with flat every file below it as one list.
 func listDirOpt(ctx context.Context, p string, showHidden bool, max int, flat bool) (*listResp, error) {
+	if isRemote(p) {
+		return remoteListResp(p, showHidden, max, flat)
+	}
 	if p == "" && runtime.GOOS != "windows" {
 		p = "/"
 	}
@@ -192,6 +195,19 @@ func crumbsFor(dir string) []crumb {
 
 // openPath opens (or reveals) a file. Risky extensions return errBlocked unless allowExec is set.
 func openPath(p string, reveal, allowExec bool) error {
+	if isRemote(p) { // a file on a server: Open uses a temporary downloaded copy
+		if reveal {
+			return errors.New("Show in folder works for files on this computer only")
+		}
+		if !allowExec && blockedExts[extOf(remoteName(p))] {
+			return errBlocked
+		}
+		rp, err := realFile(p)
+		if err != nil {
+			return err
+		}
+		return shellOpen(rp)
+	}
 	if !filepath.IsAbs(p) {
 		return errors.New("an absolute path is required")
 	}
@@ -217,4 +233,25 @@ func openPath(p string, reveal, allowExec bool) error {
 		return err
 	}
 	return shellOpen(rp)
+}
+
+// remoteListResp is listDirOpt for a folder on a server.
+func remoteListResp(p string, showHidden bool, max int, flat bool) (*listResp, error) {
+	conn, rp, ok := splitRemote(p)
+	if !ok {
+		return nil, errors.New("not a valid server path")
+	}
+	if flat {
+		return nil, errors.New("Flatten" + notOnServer)
+	}
+	p = remoteJoin(conn, rp)
+	es, skipped, trunc, err := remoteList(p, showHidden, max)
+	if err != nil {
+		return nil, err
+	}
+	resp := &listResp{Path: p, Crumbs: remoteCrumbs(p), Entries: es, Skipped: skipped, Truncated: trunc}
+	if parent := remoteParent(p); parent != "" {
+		resp.Parent, resp.HasParent = parent, true
+	}
+	return resp, nil
 }

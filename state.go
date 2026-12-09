@@ -213,8 +213,9 @@ func (s *server) handleLast(w http.ResponseWriter, r *http.Request) {
 type prefsView struct {
 	ReduceMotion *bool `json:"reduceMotion"` // null: follow the operating system
 	HighContrast bool  `json:"highContrast"`
-	Limit        int   `json:"limit"`        // the stored choice (0 = default)
-	Scale        int   `json:"scale"`        // stored; the browser build ignores it
+	Limit        int   `json:"limit"` // the stored choice (0 = default)
+	Scale        int   `json:"scale"` // stored; the browser build ignores it
+	ThemeMatch   bool  `json:"themeMatch"`
 	LimitInForce int   `json:"limitInForce"` // what listings really use
 	LimitFixed   bool  `json:"limitFixed"`   // -max was given on the command line, so it wins
 	Limits       []int `json:"limits"`
@@ -222,7 +223,7 @@ type prefsView struct {
 
 func (s *server) prefsView() prefsView {
 	p := s.state.snapshot().Prefs
-	return prefsView{p.ReduceMotion, p.HighContrast, p.Limit, p.Scale, s.limit(), s.cfg.MaxFixed, limitChoices}
+	return prefsView{p.ReduceMotion, p.HighContrast, p.Limit, p.Scale, p.ThemeMatch, s.limit(), s.cfg.MaxFixed, limitChoices}
 }
 
 // limit is the number of entries a listing may hold: -max on the command line wins, then the

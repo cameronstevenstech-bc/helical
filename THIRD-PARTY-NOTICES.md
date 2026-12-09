@@ -1,11 +1,14 @@
 # Third-party notices
 
-Helical Browser Desktop is released under the MIT licence (see `LICENSE`). The programs include or link the open-source software below, which stays under its own licence. The **browser build** uses only the Go standard library. The **native build** also uses Ebitengine and the libraries it needs.
+Helical Browser Desktop is released under the MIT licence (see `LICENSE`). The programs include or link the open-source software below, which stays under its own licence. Since 1.1 both builds use `golang.org/x/crypto` (SSH) and `github.com/pkg/sftp` (with `github.com/kr/fs`) for servers. The **native build** also uses Ebitengine and the libraries it needs.
 
 The versions are the ones the native build was last built with (see `native/go.mod`). If you change a dependency, update this file.
 
 | Component | Version | Licence | Where |
 |---|---|---|---|
+| pkg/sftp (github.com/pkg/sftp), both builds | v1.13.13 | BSD-2-Clause | https://github.com/pkg/sftp |
+| kr/fs (github.com/kr/fs), both builds | v0.1.0 | BSD-3-Clause | https://github.com/kr/fs |
+| golang.org/x/crypto (SSH), both builds | v0.60.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/crypto |
 | Ebitengine (github.com/hajimehoshi/ebiten/v2) | v2.8.8 | Apache-2.0 | https://github.com/hajimehoshi/ebiten |
 | Ebitengine hideconsole | v1.0.0 | Apache-2.0 | https://github.com/ebitengine/hideconsole |
 | Ebitengine oto | v3.3.3 | Apache-2.0 | https://github.com/ebitengine/oto |
@@ -15,10 +18,10 @@ The versions are the ones the native build was last built with (see `native/go.m
 | jezek/xgb | v1.1.1 | BSD-3-Clause | https://github.com/jezek/xgb |
 | jfreymuth/oggvorbis | v1.0.5 | MIT | https://github.com/jfreymuth/oggvorbis |
 | jfreymuth/vorbis | v1.0.2 | MIT | https://github.com/jfreymuth/vorbis |
-| golang.org/x/image | v0.20.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/image |
-| golang.org/x/sync | v0.8.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/sync |
-| golang.org/x/sys | v0.25.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/sys |
-| golang.org/x/text | v0.18.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/text |
+| golang.org/x/image | v0.48.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/image |
+| golang.org/x/sync | v0.25.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/sync |
+| golang.org/x/sys | v0.50.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/sys |
+| golang.org/x/text | v0.44.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/text |
 | The Go standard library and runtime (compiled into every binary) | the Go version that builds it | BSD-3-Clause | https://go.dev/LICENSE |
 
 ## Licence texts
@@ -390,7 +393,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### golang.org/x/image v0.20.0 (BSD-3-Clause)
+### golang.org/x/image v0.48.0 (BSD-3-Clause)
 
 ```text
 Copyright 2009 The Go Authors.
@@ -549,3 +552,20 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
+
+### pkg/sftp (BSD-2-Clause)
+
+```text
+Copyright (c) 2013, Dave Cheney
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+ * Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+ * Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+golang.org/x/crypto (Copyright The Go Authors) and kr/fs (Copyright Keith Rarick and The Go Authors) use the BSD-3-Clause licence, the same text as the Go standard library's (https://go.dev/LICENSE), with their own copyright lines.
+
