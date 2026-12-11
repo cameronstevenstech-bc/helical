@@ -54,7 +54,11 @@ func (g *Game) ctxItems(e *entry) []ctxItem {
 				lbl = "Remove from Select list"
 			}
 		}
-		rows = append(rows, ctxItem{label: lbl, key: mod + "Space", fn: func() { g.toggleAt(g.sel()) }})
+		key := "Space"
+		if isAudio(e) {
+			key = "" // on a song Space plays and pauses; Shift-click, Insert or keypad + select it
+		}
+		rows = append(rows, ctxItem{label: lbl, key: key, fn: func() { g.toggleAt(g.sel()) }})
 		rows = append(rows, ctxItem{label: "Select &all", key: mod + "A", fn: g.selectAll})
 		sep()
 		rows = append(rows, ctxItem{label: "&Copy", key: mod + "C", fn: g.copySel})

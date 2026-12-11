@@ -681,8 +681,6 @@ func (g *Game) opsKeys(ctrl, shift bool) bool {
 		g.selectAll()
 	case inpututil.IsKeyJustPressed(ebiten.KeyN) && shift:
 		g.startNewFolder()
-	case inpututil.IsKeyJustPressed(ebiten.KeySpace):
-		g.toggleAt(g.sel())
 	case inpututil.IsKeyJustPressed(ebiten.KeyP) && !shift: // preview on or off, whatever is in front
 		g.pvWantToggle()
 	case inpututil.IsKeyJustPressed(ebiten.KeyS) && !shift: // the Servers menu, under its button

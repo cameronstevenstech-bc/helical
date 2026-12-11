@@ -29,7 +29,7 @@ func helpGroups(bedrock bool) []helpGroup {
 	}
 	return []helpGroup{
 		{"Move", []helpRow{{"Scroll or arrow keys", "Up / down"}, {"Jump to a name", "type a letter"}, {"Up a folder", "Backspace, Alt+Up"}, {"Home folder", "~"}, {"Filter", "/"}}},
-		{"Open and select", []helpRow{{"Bring forward, then open", "Click"}, {"Select or unselect", "Space"}, {"Play or pause music", "Space"}, {"Add to Select list", "Shift-click, " + mod + "Space"}, {"Select all", mod + "A"}, {"Preview on or off", mod + "P"}}},
+		{"Open and select", []helpRow{{"Bring forward, then open", "Click"}, {"Select or unselect", "Space, Shift-click"}, {"Play or pause music", "Space"}, {"Select all", mod + "A"}, {"Preview on or off", mod + "P"}}},
 		{"Act", act},
 		{"Other", []helpRow{{"Servers (SFTP)", mod + "S"}, {"Settings", ","}, {"About", "?"}, {"Full screen", "F11"}, {"This help", "F1"}}},
 	}
