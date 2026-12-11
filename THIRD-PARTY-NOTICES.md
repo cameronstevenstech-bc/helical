@@ -569,3 +569,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 
 golang.org/x/crypto (Copyright The Go Authors) and kr/fs (Copyright Keith Rarick and The Go Authors) use the BSD-3-Clause licence, the same text as the Go standard library's (https://go.dev/LICENSE), with their own copyright lines.
 
+
+## csCairn logo (native build)
+
+`native/cscairn-64.png` is csCairn's own icon (csCairn, by Cameron Stevens, MIT licence), shown beside items csCairn protects as bedrock.

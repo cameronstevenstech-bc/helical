@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"image/color"
 	"math"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -87,6 +89,32 @@ func drawText(dst *ebiten.Image, s string, x, y, size float64, c color.Color, bo
 	text.Draw(dst, s, face(size, bold), op)
 	return w
 }
+
+// drawLabel draws a control's label, which may mark its keyboard letter with "&" ("&Servers" for Ctrl+S): the "&"
+// is not shown, and the letter after it is underlined. Only for fixed labels; names of files go through drawText.
+func drawLabel(dst *ebiten.Image, s string, x, y, size float64, c color.Color, bold bool, align int) float64 {
+	i := strings.IndexByte(s, '&')
+	if i < 0 || i == len(s)-1 {
+		return drawText(dst, s, x, y, size, c, bold, align)
+	}
+	plain := s[:i] + s[i+1:]
+	w := drawText(dst, plain, x, y, size, c, bold, align)
+	switch align {
+	case alignRight:
+		x -= w
+	case alignCenter:
+		x -= w / 2
+	}
+	_, n := utf8.DecodeRuneInString(s[i+1:])
+	pre, _ := measure(s[:i], size, bold)
+	cw, _ := measure(s[i+1:i+1+n], size, bold)
+	t := math.Max(1, size/13)
+	rect(dst, math.Round(x+pre), math.Round(y+size*0.56), math.Max(cw, t*2), t, c)
+	return w
+}
+
+// labelText is a label without its "&" marker (for measuring).
+func labelText(s string) string { return strings.Replace(s, "&", "", 1) }
 
 // ellipsize shortens s with … so that it fits in maxW.
 func ellipsize(s string, maxW, size float64, bold bool) string {

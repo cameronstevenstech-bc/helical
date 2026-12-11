@@ -54,7 +54,7 @@ var thumbExts = map[string]bool{
 	"odg": true, "otg": true, "odc": true, "otc": true, "odi": true, "oti": true, "sxd": true, "std": true,
 }
 
-// isPicture says whether a file is previewed as a picture: an image, or a file with a saved thumbnail.
+// pictureFailMsg is what to say when a picture preview fails.
 func pictureFailMsg(path string) string {
 	if thumbExts[extOf(path)] {
 		return "This drawing has no saved preview picture."
@@ -62,6 +62,7 @@ func pictureFailMsg(path string) string {
 	return "This image cannot be previewed."
 }
 
+// isPicture says whether a file is previewed as a picture: an image, or a file with a saved thumbnail.
 func isPicture(e *entry) bool { return e != nil && !e.Dir && (imgExts[e.Ext] || thumbExts[e.Ext]) }
 
 func runTool(timeout time.Duration, name string, args ...string) ([]byte, error) {

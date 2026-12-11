@@ -43,7 +43,7 @@ func (g *Game) btn(dst *ebiten.Image, x, y, w, h float64, label string, on, prim
 	fillRRect(dst, x, y, w, h, 6*u, withA(colAccent, 0.35))
 	fillRRect(dst, x+u, y+u, w-2*u, h-2*u, 5*u, colNavy2)
 	fillRRect(dst, x+u, y+u, w-2*u, h-2*u, 5*u, bg)
-	drawText(dst, label, x+w/2, y+h/2, 13*u, fg, on || primary, alignCenter)
+	drawLabel(dst, label, x+w/2, y+h/2, 13*u, fg, on || primary, alignCenter)
 	if !disabled && fn != nil {
 		g.addRegion(x, y, w, h, fn)
 	}
@@ -163,7 +163,8 @@ func (g *Game) drawHeader(dst *ebiten.Image) {
 	x += 38*u + 6*u
 	stw, _ := measure("Servers", 13*u, false)
 	sbx, sbw := x, stw+24*u
-	g.btn(dst, sbx, by, sbw, bh, "Servers", g.onServer(), false, false, func() { g.openServers(sbx, by+bh+4*u, false) })
+	g.srvAt = [2]float64{sbx, by + bh + 4*u}
+	g.btn(dst, sbx, by, sbw, bh, "&Servers", g.onServer(), false, false, func() { g.openServers(sbx, by+bh+4*u, false) })
 	x += sbw + 10*u
 
 	// right side, laid out from the right edge
@@ -633,6 +634,13 @@ func (g *Game) drawHelix(dst *ebiten.Image) {
 		col := g.colorOf(e)
 		g.knockBehind(dst, e, p.x, p.y, sc)
 		hw, hh := drawIcon(dst, e, p.x, p.y, sc, withA(col, a), foc > 0.6)
+		if b := g.bedrockOf(e); b.kind != brNone {
+			k := 1.0
+			if b.kind == brInherited {
+				k = 0.55 // protected from a folder above or a pattern: a fainter mark
+			}
+			drawBedrockMark(dst, p.x-hw, p.x+hw, p.y-hh, clamp(hw*0.95, 12*u, 22*u), a*k, p.side >= 0)
+		}
 		picked := g.isPicked(e)
 		if picked {
 			g.drawPickRing(dst, p.x, p.y, hw, hh, a)

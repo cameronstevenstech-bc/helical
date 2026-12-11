@@ -18,6 +18,7 @@ import (
 type ctxItem struct {
 	label, key string
 	off, sep   bool
+	plain      bool // the label holds a name: draw it as written (no "&" keyboard-letter marker)
 	fn         func()
 }
 
@@ -44,7 +45,7 @@ func (g *Game) ctxItems(e *entry) []ctxItem {
 		rows = append(rows, ctxItem{label: open, key: "Enter", fn: func() { g.openEntry(e) }})
 		rows = append(rows, ctxItem{label: "Show in folder", fn: func() { g.reveal(e) }, off: isRemote(e.Path)})
 		if g.pvTabVisible() {
-			rows = append(rows, ctxItem{label: "Preview", key: "P", fn: g.pvToggle})
+			rows = append(rows, ctxItem{label: "&Preview", key: mod + "P", fn: g.pvToggle})
 		}
 		sep()
 		lbl := "Add to Select list"
@@ -54,15 +55,25 @@ func (g *Game) ctxItems(e *entry) []ctxItem {
 			}
 		}
 		rows = append(rows, ctxItem{label: lbl, key: mod + "Space", fn: func() { g.toggleAt(g.sel()) }})
-		rows = append(rows, ctxItem{label: "Select all", key: mod + "A", fn: g.selectAll})
+		rows = append(rows, ctxItem{label: "Select &all", key: mod + "A", fn: g.selectAll})
 		sep()
-		rows = append(rows, ctxItem{label: "Copy", key: mod + "C", fn: g.copySel})
+		rows = append(rows, ctxItem{label: "&Copy", key: mod + "C", fn: g.copySel})
 		rows = append(rows, ctxItem{label: "Cut", key: mod + "X", fn: g.cutSel})
 	}
 	rows = append(rows, ctxItem{label: "Paste", key: mod + "V", fn: g.paste, off: len(g.clip) == 0 || g.list == nil || g.list.Path == ""})
 	if e != nil {
 		rows = append(rows, ctxItem{label: "Rename", key: "F2", fn: g.startRename, off: g.flat || len(g.pickList) > 1})
 		rows = append(rows, ctxItem{label: "Delete", key: "Delete", fn: g.deleteSel})
+		if g.cairnOn() { // csCairn's bedrock: never moved or removed by csCairn
+			switch b := g.bedrockOf(e); b.kind {
+			case brDirect:
+				rows = append(rows, ctxItem{label: "No longer &bedrock", key: mod + "B", fn: g.bedrockToggleFront})
+			case brInherited:
+				rows = append(rows, ctxItem{label: "Bedrock through " + ellipsize(brShow(b.by), 220*g.sc, 13.5*g.sc, false), off: true, plain: true})
+			default:
+				rows = append(rows, ctxItem{label: "Make &bedrock", key: mod + "B", fn: g.bedrockToggleFront, off: bedrockRefusal(g, e) != ""})
+			}
+		}
 	}
 	sep()
 	rows = append(rows, ctxItem{label: "New folder", key: "F10", fn: g.startNewFolder})
@@ -127,7 +138,11 @@ func (g *Game) ctxLayout() (x, y, w, h float64, rows [][4]float64) {
 		if it.sep {
 			continue
 		}
-		lw = math.Max(lw, measureW(it.label, 13.5*u))
+		lab := it.label
+		if !it.plain {
+			lab = labelText(lab)
+		}
+		lw = math.Max(lw, measureW(lab, 13.5*u))
 		kw = math.Max(kw, measureW(it.key, 12*u))
 	}
 	w = math.Min(lw+kw+64*u, float64(g.W)-8*u)
@@ -186,7 +201,11 @@ func (g *Game) drawCtx(dst *ebiten.Image) {
 		if it.off {
 			fg, kfg = withA(colFg, 0.45), withA(colMute, 0.45)
 		}
-		drawText(dst, it.label, r[0]+10*u, r[1]+r[3]/2, 13.5*u, fg, false, alignLeft)
+		if it.plain {
+			drawText(dst, it.label, r[0]+10*u, r[1]+r[3]/2, 13.5*u, fg, false, alignLeft)
+		} else {
+			drawLabel(dst, it.label, r[0]+10*u, r[1]+r[3]/2, 13.5*u, fg, false, alignLeft)
+		}
 		if it.key != "" {
 			drawText(dst, it.key, r[0]+r[2]-10*u, r[1]+r[3]/2, 12*u, kfg, false, alignRight)
 		}
@@ -271,7 +290,7 @@ func (g *Game) ctxInput() {
 			c := strings.ToLower(string(r))
 			for k := 1; k <= len(m.items); k++ {
 				i := ((m.focus+k)%len(m.items) + len(m.items)) % len(m.items)
-				if !m.items[i].sep && strings.HasPrefix(strings.ToLower(m.items[i].label), c) {
+				if !m.items[i].sep && strings.HasPrefix(strings.ToLower(labelText(m.items[i].label)), c) {
 					m.focus = i
 					break
 				}

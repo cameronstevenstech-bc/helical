@@ -18,16 +18,20 @@ type helpGroup struct {
 	rows  []helpRow
 }
 
-func helpGroups() []helpGroup {
+func helpGroups(bedrock bool) []helpGroup {
 	mod := "Ctrl+"
 	if runtime.GOOS == "darwin" {
 		mod = "Cmd+"
 	}
+	act := []helpRow{{"Copy, Cut, Paste", mod + "C / X / V"}, {"Rename, Delete", "F2, Delete"}, {"New folder", "F10"}, {"Actions menu", "Right-click, Menu key"}, {"File actions bar", "F9"}}
+	if bedrock { // only when csCairn is installed and set up
+		act = append(act, helpRow{"Bedrock on or off (csCairn)", mod + "B"})
+	}
 	return []helpGroup{
 		{"Move", []helpRow{{"Scroll or arrow keys", "Up / down"}, {"Jump to a name", "type a letter"}, {"Up a folder", "Backspace, Alt+Up"}, {"Home folder", "~"}, {"Filter", "/"}}},
 		{"Open and select", []helpRow{{"Bring forward, then open", "Click"}, {"Select or unselect", "Space"}, {"Play or pause music", "Space"}, {"Add to Select list", "Shift-click, " + mod + "Space"}, {"Select all", mod + "A"}, {"Preview on or off", mod + "P"}}},
-		{"Act", []helpRow{{"Copy, Cut, Paste", mod + "C / X / V"}, {"Rename, Delete", "F2, Delete"}, {"New folder", "F10"}, {"Actions menu", "Right-click, Menu key"}, {"File actions bar", "F9"}}},
-		{"Other", []helpRow{{"Servers (SFTP)", "Servers button"}, {"Settings", ","}, {"About", "?"}, {"Full screen", "F11"}, {"This help", "F1"}}},
+		{"Act", act},
+		{"Other", []helpRow{{"Servers (SFTP)", mod + "S"}, {"Settings", ","}, {"About", "?"}, {"Full screen", "F11"}, {"This help", "F1"}}},
 	}
 }
 
@@ -47,7 +51,7 @@ func (g *Game) drawHelp(dst *ebiten.Image) {
 		g.helpTab(dst, -12*u, tabW, 0, ty, tabH, tabW/2, 1, 1)
 		return
 	}
-	groups := helpGroups()
+	groups := helpGroups(g.cairnOn())
 	ph := 14*u + 24*u + 30*u + 16*u // top padding, heading, the link line, bottom padding
 	for _, gr := range groups {
 		ph += 17*u + float64(len(gr.rows))*20*u + 8*u

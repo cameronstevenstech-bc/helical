@@ -429,7 +429,7 @@ func (g *Game) opsGeom() (off, y, full, h, tabW float64, bw [10]float64) {
 	pad := 6 * u
 	full = pad*2 + tabW + float64(len(labels)-1)*4*u + 4*u
 	for i, l := range labels {
-		w, _ := measure(l, 13*u, false)
+		w, _ := measure(labelText(l), 13*u, false)
 		bw[i] = 38*u + w
 		if l == "" {
 			bw[i] = 36 * u // icon only
@@ -643,7 +643,7 @@ func (g *Game) opBtn(dst *ebiten.Image, x, y, w, h float64, kind, label string, 
 		b.line(cx-8*u, cy+8*u, cx+8*u, cy+8*u, t, c)
 		b.flush(dst)
 	}
-	drawText(dst, label, x+34*u, y+h/2, 13*u, c, false, alignLeft)
+	drawLabel(dst, label, x+34*u, y+h/2, 13*u, c, false, alignLeft)
 }
 
 func (g *Game) drawPickRing(dst *ebiten.Image, x, y, hw, hh, a float64) {
@@ -685,6 +685,10 @@ func (g *Game) opsKeys(ctrl, shift bool) bool {
 		g.toggleAt(g.sel())
 	case inpututil.IsKeyJustPressed(ebiten.KeyP) && !shift: // preview on or off, whatever is in front
 		g.pvWantToggle()
+	case inpututil.IsKeyJustPressed(ebiten.KeyS) && !shift: // the Servers menu, under its button
+		g.openServers(g.srvAt[0], g.srvAt[1], true)
+	case inpututil.IsKeyJustPressed(ebiten.KeyB) && !shift: // bedrock on or off (csCairn)
+		g.bedrockToggleFront()
 	case inpututil.IsKeyJustPressed(ebiten.KeyHome): // Ctrl+Home: the home folder
 		g.home()
 	case rep(ebiten.KeyArrowDown): // Ctrl+arrows move without selecting; Ctrl+Space picks
@@ -770,7 +774,7 @@ func copyLabel(shift bool) string {
 	if shift {
 		return "Rename"
 	}
-	return "Copy"
+	return "&Copy"
 }
 
 // deleteSel asks "Are you sure?" about the Select list (or the front item) and deletes for good once confirmed.

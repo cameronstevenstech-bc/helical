@@ -62,7 +62,19 @@ func (g *Game) computeBreakdowns() *breakdowns {
 	return b
 }
 
+// rowsFor is the details list for an item, with a quiet Bedrock line when csCairn protects it.
 func (g *Game) rowsFor(e *entry) [][2]string {
+	rows := g.rowsForBasic(e)
+	switch b := g.bedrockOf(e); b.kind {
+	case brDirect:
+		rows = append(rows, [2]string{"Bedrock", "csCairn never moves or removes it"})
+	case brInherited:
+		rows = append(rows, [2]string{"Bedrock", "through " + brShow(b.by) + " (csCairn)"})
+	}
+	return rows
+}
+
+func (g *Game) rowsForBasic(e *entry) [][2]string {
 	var rows [][2]string
 	add := func(k, v string) {
 		if v != "" {

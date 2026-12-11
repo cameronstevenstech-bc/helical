@@ -140,6 +140,8 @@ type Game struct {
 	uiCh                 chan func() // work finished in the background, to apply on the game's thread
 	connecting           bool        // a server connection is being opened
 	theme                themeState  // Match my desktop theme: the accent colour last read
+	cairn                cairnState  // csCairn's bedrock, when csCairn is installed
+	srvAt                [2]float64  // where the Servers menu opens (under its button), for Ctrl+S
 	bgStopsNow           [3]color.NRGBA
 	np                   *namePrompt // the name dialog (New folder, New file, Rename, Playlist), when open
 	opsT                 float64     // 0 = the file-actions slide-out is hidden, 1 = out
@@ -193,6 +195,7 @@ func newGame(opt options, st *stateStore, start, focus string, maximize bool) *G
 	g.noFollowAud = st.snapshot().NoFollow
 	g.pv.text = opt.previewText
 	g.pv.fade = 1
+	g.cairnInit()
 	g.navigate(start, focus, false)
 	return g
 }
@@ -296,6 +299,7 @@ func (g *Game) applyLoad(m loadMsg) {
 	g.target = clamp(float64(idx), 0, math.Max(0, float64(len(g.entries)-1)))
 	g.scroll = g.target
 	g.stats, g.own, g.hover = map[string]dirStats{}, nil, -1
+	g.cairnFolderOpened(m.resp.Path)
 	g.applyPicks()
 	g.panelScroll = 0
 	g.rev++
