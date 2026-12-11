@@ -11,6 +11,14 @@ import (
 var docKinds = map[string]string{
 	"xlsx": "xlsx", "xlsm": "xlsx", "ods": "ods", "csv": "csv", "tsv": "tsv", "pptx": "pptx", "odp": "odp",
 	"docx": "docx", "odt": "odt", "rtf": "rtf", "md": "md", "markdown": "md", "txt": "txt", "log": "txt",
+	// The rest of the OpenDocument family (LibreOffice, Apache OpenOffice): templates, flat XML files (one XML file, no
+	// zip), master documents, and the OpenOffice.org 1.x / StarOffice formats, which use the same element names.
+	"ott": "odt", "fodt": "odt", "odm": "odt", "otm": "odt", "sxw": "odt", "stw": "odt", "sxg": "odt",
+	"ots": "ods", "fods": "ods", "sxc": "ods", "stc": "ods",
+	"otp": "odp", "fodp": "odp", "sxi": "odp", "sti": "odp",
+	"fodg": "odp", // a flat drawing has no saved picture, so its pages show their text, like slides
+	"odb":  "odb",
+	"odf":  "formula", "sxm": "formula", // LibreOffice Math: the formula as text (its saved picture is mostly blank)
 }
 
 // loadDoc reads a document into the simple block model. The second result is a user-facing message when it fails.
@@ -50,6 +58,10 @@ func loadDoc(path, ext string) (res *docResp, msg string) {
 		err = parsePptx(path, d)
 	case "odp":
 		err = parseOdp(path, d)
+	case "odb":
+		err = parseOdb(path, d)
+	case "formula":
+		err = parseFormula(path, d)
 	default:
 		data, rerr := os.ReadFile(path)
 		if rerr != nil {
@@ -73,7 +85,16 @@ func loadDoc(path, ext string) (res *docResp, msg string) {
 	if err != nil {
 		return nil, err.Error()
 	}
-	return d.result(baseName(path), kind), ""
+	res = d.result(baseName(path), kind)
+	if ext == "fodg" { // a drawing has pages, not slides
+		for i, bl := range res.Blocks {
+			if bl.K == "h" && len(bl.Runs) == 1 && strings.HasPrefix(bl.Runs[0].T, "Slide ") {
+				res.Blocks[i].Runs = []run{{T: "Page " + strings.TrimPrefix(bl.Runs[0].T, "Slide ")}}
+			}
+		}
+		res.Notes = []string{"Text only: the drawing's shapes and pictures are not shown (a flat drawing file has no saved preview picture)."}
+	}
+	return res, ""
 }
 
 // decodeText turns bytes into a string, dropping a BOM and decoding UTF-16 or Latin-1 when needed.

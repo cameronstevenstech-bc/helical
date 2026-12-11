@@ -601,12 +601,7 @@ func parseXlsx(p string, d *docBuilder) error {
 // ---------- ODS ----------
 
 func parseOds(p string, d *docBuilder) error {
-	zr, err := openZip(p)
-	if err != nil {
-		return err
-	}
-	defer zr.Close()
-	content, err := readPart(zr, "content.xml", true)
+	content, _, err := odfParts(p)
 	if err != nil {
 		return err
 	}

@@ -9,6 +9,13 @@ All notable changes, newest first. The same list is kept in `ROADMAP.md` under "
 - **Space selects** (native build): on any item that is not music, Space selects or unselects the front item, so you can review files and pick them as you go. On a song it still plays or pauses. (Before, Space only played and paused music, and did nothing on other files.)
 - **Preview switch** (native build): a small document tab tucked behind the top-left edge of the details panel shows whether preview is on and switches it on or off (off: a dim outlined page; on: a solid, bright page with a soft glow, so the state shows in the shape as well as the light), even when the file in front cannot be previewed. With preview on, the drawer opens by itself when a file that can be previewed comes to the front. **Ctrl+P** (Cmd+P on a Mac) does the same from the keyboard; **P** still opens and closes the preview on a file that can be previewed, and otherwise jumps to names starting with P.
 - **F11: full screen and back** (native build).
+- **The whole LibreOffice / OpenOffice family previews** (native build):
+  - text documents, spreadsheets and presentations as **templates** (`.ott`, `.ots`, `.otp`), **flat XML** files (`.fodt`, `.fods`, `.fodp`) and **master documents** (`.odm`, `.otm`);
+  - the **OpenOffice.org 1.x / StarOffice** formats (`.sxw`, `.stw`, `.sxg`, `.sxc`, `.stc`, `.sxi`, `.sti`), including their older numbered and bulleted lists and slide titles;
+  - **Base databases** (`.odb`): where the data lives and the names of the tables, queries, forms and reports (table contents are not read; a Firebird database keeps its table list in its own format, so it is not shown);
+  - **Math formulas** (`.odf`, `.sxm`): the formula as typed;
+  - **charts and images** (`.odc`, `.odi` and templates) and old **drawings** (`.sxd`, `.std`) by their saved picture, like ODG; a flat drawing (`.fodg`) shows its text, page by page.
+  - These files are also coloured by kind on the helix (documents, spreadsheets, presentations, images; Base as data).
 - **ODG drawings preview** (native build): LibreOffice Draw files (`.odg`, and `.otg` templates) show the picture of the first page that LibreOffice saves inside them, in the details panel and in the preview. It is a small picture (LibreOffice keeps it at most 256 pixels across), so it looks soft when enlarged; other pages are not shown. A drawing saved without that picture says so.
 - Coming in this beta: FTPS.
 

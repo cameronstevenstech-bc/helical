@@ -48,15 +48,15 @@ type category struct {
 
 var categories = []category{
 	{"folder", "Folders", hex("#3D8BFD"), ""},
-	{"doc", "Documents", hex("#4FC3F7"), "doc docx docm odt rtf txt md wpd pages dot dotx"},
+	{"doc", "Documents", hex("#4FC3F7"), "doc docx docm odt ott fodt odm otm sxw stw sxg odf sxm rtf txt md wpd pages dot dotx"},
 	{"pdf", "PDF", hex("#EF6F6C"), "pdf xps oxps"},
-	{"sheet", "Spreadsheets", hex("#C5E86C"), "xls xlsx xlsm xlsb ods csv tsv numbers"},
-	{"slide", "Presentations", hex("#FFB74D"), "ppt pptx pptm pps ppsx odp key"},
+	{"sheet", "Spreadsheets", hex("#C5E86C"), "xls xlsx xlsm xlsb ods ots fods sxc stc odc otc csv tsv numbers"},
+	{"slide", "Presentations", hex("#FFB74D"), "ppt pptx pptm pps ppsx odp otp fodp sxi sti key"},
 	{"email", "Email", hex("#4DD0E1"), "msg eml pst ost mbox"},
-	{"image", "Images", hex("#CE93D8"), "png jpg jpeg gif bmp tif tiff webp svg heic ico raw"},
+	{"image", "Images", hex("#CE93D8"), "png jpg jpeg gif bmp tif tiff webp svg heic ico raw odg otg fodg sxd std odi oti"},
 	{"media", "Audio / video", hex("#F06292"), "mp3 wav m4a flac ogg aac wma mp4 mov avi mkv wmv webm m4v"},
 	{"archive", "Archives", hex("#BCAAA4"), "zip 7z rar tar gz tgz bz2 xz cab iso"},
-	{"code", "Code / data", hex("#FFD54F"), "js ts go py ps1 psm1 cs java c cpp h json xml yaml yml html css sql sh bat cmd ipynb"},
+	{"code", "Code / data", hex("#FFD54F"), "js ts go py ps1 psm1 cs java c cpp h json xml yaml yml html css sql sh bat cmd ipynb odb"},
 	{"other", "Other", hex("#B0BEC5"), ""},
 }
 

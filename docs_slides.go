@@ -299,12 +299,7 @@ func parseSlideXML(b []byte, notes bool) *slideOut {
 // ---------- ODP ----------
 
 func parseOdp(p string, d *docBuilder) error {
-	zr, err := openZip(p)
-	if err != nil {
-		return err
-	}
-	defer zr.Close()
-	content, err := readPart(zr, "content.xml", true)
+	content, _, err := odfParts(p)
 	if err != nil {
 		return err
 	}
@@ -313,6 +308,7 @@ func parseOdp(p string, d *docBuilder) error {
 		cur        *slideOut
 		n          int
 		class      string
+		boxClass   bool // the class came from an OpenOffice.org 1.x text box, so it ends with that box
 		inNotes    bool
 		listDepth  int
 		inP        bool
@@ -376,7 +372,11 @@ func parseOdp(p string, d *docBuilder) error {
 				inNotes = true
 			case "frame":
 				class = attr(t, "class")
-			case "list":
+			case "text-box": // OpenOffice.org 1.x puts the class on the text box itself (ODF puts it on the frame)
+				if c := attr(t, "class"); c != "" {
+					class, boxClass = c, true
+				}
+			case "list", "ordered-list", "unordered-list":
 				listDepth++
 			case "table":
 				inTbl, tblRows = true, nil
@@ -406,10 +406,14 @@ func parseOdp(p string, d *docBuilder) error {
 				if inP {
 					endPara()
 				}
-			case "list":
+			case "list", "ordered-list", "unordered-list":
 				listDepth = max(listDepth-1, 0)
 			case "frame":
 				class = ""
+			case "text-box":
+				if boxClass {
+					class, boxClass = "", false
+				}
 			case "notes":
 				inNotes = false
 			case "table-cell":

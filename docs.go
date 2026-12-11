@@ -11,6 +11,7 @@ import (
 	"encoding/xml"
 	"errors"
 	"io"
+	"os"
 	"sort"
 	"strconv"
 	"strings"
@@ -285,6 +286,46 @@ func readPart(zr *zip.ReadCloser, name string, required bool) ([]byte, error) {
 		return nil, errors.New("this does not look like a document of that type")
 	}
 	return nil, nil
+}
+
+// odfParts returns an OpenDocument file's content and styles. A packaged file (.odt, .ods, .odp, their templates, and
+// the OpenOffice.org 1.x .sx* files) is a zip with content.xml and styles.xml; a flat XML file (.fodt, .fods, .fodp,
+// .fodg) holds both in one XML document, which then serves as either.
+func odfParts(path string) (content, styles []byte, err error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, nil, errors.New("could not read the document")
+	}
+	head := make([]byte, 4)
+	n, _ := io.ReadFull(f, head)
+	if n == 4 && string(head) == "PK\x03\x04" {
+		f.Close()
+		zr, err := openZip(path)
+		if err != nil {
+			return nil, nil, err
+		}
+		defer zr.Close()
+		if content, err = readPart(zr, "content.xml", true); err != nil {
+			return nil, nil, err
+		}
+		styles, _ = readPart(zr, "styles.xml", false)
+		return content, styles, nil
+	}
+	defer f.Close()
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return nil, nil, errors.New("could not read the document")
+	}
+	b, err := io.ReadAll(io.LimitReader(f, maxPartBytes+1))
+	if err != nil {
+		return nil, nil, errors.New("could not read the document")
+	}
+	if len(b) > maxPartBytes {
+		return nil, nil, errors.New("this document is too large to preview")
+	}
+	if !bytes.Contains(b[:min(len(b), 4096)], []byte("office:document")) {
+		return nil, nil, errors.New("this file is not a valid OpenDocument file")
+	}
+	return b, b, nil
 }
 
 func newDec(b []byte) *xml.Decoder {

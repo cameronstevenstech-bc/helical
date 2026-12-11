@@ -361,19 +361,14 @@ var reWS = regexp.MustCompile(`[ \t\r\n]+`)
 type odfList struct {
 	style string
 	first []bool // per open list item: next paragraph is the first one
+	kind  string // OpenOffice.org 1.x names the kind in the element: "ordered-list" or "unordered-list"
 }
 
 func parseOdt(path string, d *docBuilder) error {
-	zr, err := openZip(path)
+	content, stylesXML, err := odfParts(path)
 	if err != nil {
 		return err
 	}
-	defer zr.Close()
-	content, err := readPart(zr, "content.xml", true)
-	if err != nil {
-		return err
-	}
-	stylesXML, _ := readPart(zr, "styles.xml", false)
 	st := &odfStyles{text: map[string]fmtS{}, ordered: map[string]map[int]bool{}}
 	parseOdfStyles(stylesXML, st)
 	parseOdfStyles(content, st)
@@ -428,7 +423,11 @@ func parseOdt(path string, d *docBuilder) error {
 			l := lists[n-1]
 			if m := len(l.first); m > 0 && l.first[m-1] {
 				l.first[m-1] = false
-				d.emit(block{K: "li", L: n - 1, Ord: isOrdered(l.style, n), Runs: runs})
+				ord := isOrdered(l.style, n)
+				if l.kind != "list" {
+					ord = l.kind == "ordered-list"
+				}
+				d.emit(block{K: "li", L: n - 1, Ord: ord, Runs: runs})
 				return
 			}
 		}
@@ -488,12 +487,12 @@ func parseOdt(path string, d *docBuilder) error {
 				dec.Skip()
 			case "note", "tracked-changes", "annotation":
 				dec.Skip()
-			case "list":
+			case "list", "ordered-list", "unordered-list":
 				style := attr(t, "style-name")
 				if style == "" && len(lists) > 0 {
 					style = lists[len(lists)-1].style
 				}
-				lists = append(lists, &odfList{style: style})
+				lists = append(lists, &odfList{style: style, kind: t.Name.Local})
 			case "list-item", "list-header":
 				if n := len(lists); n > 0 {
 					lists[n-1].first = append(lists[n-1].first, true)
@@ -511,7 +510,7 @@ func parseOdt(path string, d *docBuilder) error {
 				endPara()
 			case "span", "a":
 				pop()
-			case "list":
+			case "list", "ordered-list", "unordered-list":
 				if n := len(lists); n > 0 {
 					lists = lists[:n-1]
 				}
