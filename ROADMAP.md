@@ -157,7 +157,7 @@ Wanted eventually; the value is still being weighed, so nothing here is committe
 
 - Built-in **SMB** client (and network discovery); first confirm UNC / mounted shares already work.
 - **Plain FTP and anonymous FTP** (with a plain-FTP warning), if a need appears. FTPS is no longer parked: it is row 4b. The plan is in the plan document.
-- **WebDAV**.
+- **WebDAV**. Stays parked (Cameron, 11 Dec 2026: painful to support in practice). It is still common on Nextcloud and NAS boxes; revisit only if a real need appears. Would be standard library only (HTTP), under Servers like SFTP and FTPS.
 - **OneNote (`.one`) preview** (Cameron asked, 11 Dec). Parked: a deep, versioned binary format (MS-ONESTORE); text alone would be a large reader, there is no saved picture to show, no known Go library, and most notebooks now live in OneDrive rather than as local files. OneNote can export pages to PDF, which already previews.
 - LibreOffice optional **"Rendered"** mode for Office documents (agreed earlier; optional extra, Page | Rendered | Text, only when `soffice` is installed).
 - Native-build form widgets for connections and settings (decide with the browser build proven first).
