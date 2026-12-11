@@ -986,9 +986,10 @@ func (g *Game) drawPVSwitch(dst *ebiten.Image) {
 	}
 	// Clip at the panel's edge: the panel is slightly see-through, so the hidden end must not be drawn at all.
 	dst = dst.SubImage(image.Rect(int(x-8*u), int(y-8*u), int(math.Ceil(edge)), int(y+h+8*u))).(*ebiten.Image)
-	fillRRect(dst, x-3*u, y+3*u, w+14*u, h, 7*u, color.NRGBA{0, 0, 0, 60})
-	fillRRect(dst, x, y, w+14*u, h, 7*u, fill) // runs on under the panel, which covers its right end
-	outline(dst, x, y, w+14*u, h, u, withA(colAccent, 0.45))
+	// rounded like the other tabs; it runs on under the panel, which covers its right end
+	fillRRect(dst, x-3*u, y+3*u, w+14*u, h, 8*u, color.NRGBA{0, 0, 0, 60})
+	fillRRect(dst, x, y, w+14*u, h, 8*u, withA(colAccent, 0.45))
+	fillRRect(dst, x+u, y+u, w+14*u-2*u, h-2*u, 7*u, fill)
 	// the page: a folded corner and three lines of text
 	cx, cy := x+w/2, y+h/2
 	pw, ph, f := 12*u, 16*u, 4*u
