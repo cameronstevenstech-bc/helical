@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"runtime"
 	"strings"
 	"time"
 
@@ -207,13 +208,23 @@ func (g *Game) pvToggle() {
 	if !g.pvTabVisible() {
 		return
 	}
-	if g.pv.open {
+	g.pvWantToggle()
+}
+
+// pvWantToggle switches preview on or off, whatever is in front: the document switch, Ctrl+P, and P on a file that can
+// be previewed. With it on, the drawer opens by itself whenever a file that can be previewed comes to the front.
+func (g *Game) pvWantToggle() {
+	if g.pv.want {
 		g.pvClose(true)
 		return
 	}
 	g.pvSetWant(true)
-	g.pv.open = true
-	g.pvQueue(g.cur(), time.Time{})
+	if g.pvTabVisible() {
+		g.pv.open = true
+		g.pvQueue(g.cur(), time.Time{})
+	} else {
+		g.toast("Preview on: it opens when a file that can be previewed is in front")
+	}
 }
 
 func (g *Game) pvClose(byUser bool) {
@@ -953,6 +964,70 @@ func (g *Game) drawPVTab(dst *ebiten.Image) {
 	if g.pv.tab > 0.5 {
 		g.addRegion(x, y, w, h, g.pvToggle)
 	}
+}
+
+// drawPVSwitch draws the document switch: a small tab on the top-left edge of the details panel (or the window's
+// right edge when there is no panel) that shows whether preview is on, and switches it. It glows while on.
+func (g *Game) drawPVSwitch(dst *ebiten.Image) {
+	u := g.sc
+	edge, top := float64(g.W), 68*u
+	if px, py, _, _, ok := g.panelRect(); ok {
+		edge, top = px, py
+	}
+	w, h := 26*u, 32*u
+	x, y := edge-w, top+14*u
+	on := g.pv.want
+	hot := g.mx >= x && g.mx <= x+w && g.my >= y && g.my <= y+h && g.modal == nil && g.np == nil
+	fill := color.NRGBA{10, 30, 56, 240}
+	ink := withA(colFg, 0.55)
+	if on {
+		for i := 3.0; i >= 1; i-- { // a soft glow around the tab
+			fillRRect(dst, x-i*2*u, y-i*2*u, w+i*2*u, h+i*4*u, (8+i*2)*u, withA(colAccent, 0.07))
+		}
+		fill, ink = colAccent, colInk
+	}
+	if hot {
+		fill = lerpCol(fill, color.NRGBA{255, 255, 255, 255}, 0.18)
+		ink = withA(ink, 1)
+	}
+	fillRRect(dst, x-3*u, y+3*u, w, h, 7*u, color.NRGBA{0, 0, 0, 60})
+	fillRRect(dst, x, y, w+8*u, h, 7*u, fill)
+	if !on {
+		outline(dst, x, y, w+8*u, h, u, withA(colAccent, 0.5))
+	}
+	// the document: a page with a folded corner and three lines of text
+	cx, cy := x+w/2, y+h/2
+	pw, ph, f := 12*u, 16*u, 4*u
+	l, t := cx-pw/2, cy-ph/2
+	fillPoly(dst, [][2]float64{{l, t}, {l + pw - f, t}, {l + pw, t + f}, {l + pw, t + ph}, {l, t + ph}}, ink)
+	bg := fill
+	fillPoly(dst, [][2]float64{{l + pw - f, t}, {l + pw, t + f}, {l + pw - f, t + f}}, lerpCol(bg, color.NRGBA{0, 0, 0, 255}, 0.25))
+	for i := 0.0; i < 3; i++ {
+		rect(dst, l+2.5*u, t+6*u+i*3.2*u, pw-5*u-boolF(i == 2)*3*u, 1.3*u, bg)
+	}
+	if hot {
+		tip := "Preview off · " + modName() + "P"
+		if on {
+			tip = "Preview on · " + modName() + "P"
+		}
+		g.tip, g.tipX, g.tipY = tip, x+w/2, y
+	}
+	g.addRegion(x, y, w, h, g.pvWantToggle)
+}
+
+// modName is how the shortcut key is written on this system: Cmd+ on a Mac, Ctrl+ elsewhere.
+func modName() string {
+	if runtime.GOOS == "darwin" {
+		return "Cmd+"
+	}
+	return "Ctrl+"
+}
+
+func boolF(b bool) float64 {
+	if b {
+		return 1
+	}
+	return 0
 }
 
 // drawArrowDown draws a filled downward triangle of the given width centred on (cx, cy).

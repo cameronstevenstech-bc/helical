@@ -924,6 +924,8 @@ func (g *Game) input(now time.Time) {
 		}
 	case inpututil.IsKeyJustPressed(ebiten.KeyP) && g.pvTabVisible():
 		g.pvToggle()
+	case inpututil.IsKeyJustPressed(ebiten.KeyF11): // full screen and back, as in most programs
+		ebiten.SetFullscreen(!ebiten.IsFullscreen())
 	}
 	for _, r := range chars {
 		switch {

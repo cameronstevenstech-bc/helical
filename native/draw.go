@@ -86,6 +86,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		g.drawPanel(screen, px, py, pw, ph)
 	}
 	g.drawPVTab(screen)
+	g.drawPVSwitch(screen)
 	g.drawOpsDrawer(screen)
 	g.drawHelp(screen)
 	g.drawToast(screen)

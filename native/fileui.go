@@ -683,6 +683,8 @@ func (g *Game) opsKeys(ctrl, shift bool) bool {
 		g.startNewFolder()
 	case inpututil.IsKeyJustPressed(ebiten.KeySpace):
 		g.toggleAt(g.sel())
+	case inpututil.IsKeyJustPressed(ebiten.KeyP) && !shift: // preview on or off, whatever is in front
+		g.pvWantToggle()
 	case inpututil.IsKeyJustPressed(ebiten.KeyHome): // Ctrl+Home: the home folder
 		g.home()
 	case rep(ebiten.KeyArrowDown): // Ctrl+arrows move without selecting; Ctrl+Space picks
