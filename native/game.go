@@ -902,10 +902,10 @@ func (g *Game) input(now time.Time) {
 		g.setTarget(0)
 	case inpututil.IsKeyJustPressed(ebiten.KeyEnd):
 		g.setTarget(float64(n - 1))
-	case inpututil.IsKeyJustPressed(ebiten.KeySpace): // the front item: music plays or pauses, anything else is selected or unselected
-		if isAudio(g.cur()) {
-			g.audToggleSelected()
-		} else if i := g.sel(); i >= 0 && i < len(g.view) {
+	case inpututil.IsKeyJustPressed(ebiten.KeySpace) && shift: // music: the song in front, or the one playing or paused
+		g.audToggleSelected()
+	case inpututil.IsKeyJustPressed(ebiten.KeySpace): // select or unselect the front item, whatever it is
+		if i := g.sel(); i >= 0 && i < len(g.view) {
 			g.toggleAt(i)
 			g.anchor = g.view[i].Path
 		}
