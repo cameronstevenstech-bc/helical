@@ -98,7 +98,7 @@ func previewKindOf(e *entry) string {
 	if e.Ext == "pdf" {
 		return "pdf"
 	}
-	if imgExts[e.Ext] {
+	if isPicture(e) {
 		return "image"
 	}
 	if _, ok := docKinds[e.Ext]; ok {
@@ -373,7 +373,7 @@ func (g *Game) pvSync(now time.Time) {
 	}
 done:
 	if kind == "image" && g.img.failed && e != nil && g.img.path == e.Path {
-		g.pvFail(e.Path, "This image cannot be previewed.")
+		g.pvFail(e.Path, pictureFailMsg(e.Path))
 	}
 	g.pvEnsureText()
 	if !g.pv.open && g.pv.anim <= 0.001 && g.pv.path != "" {
@@ -832,7 +832,7 @@ func (g *Game) drawDrawer(screen *ebiten.Image) {
 		case g.img.img != nil && g.img.path == g.pv.path:
 			drawImgFit(body, g.img.img, bx+pad+14*u, sy+14*u, pageW-28*u, sh-28*u, u)
 		case g.img.failed:
-			centre("This image cannot be previewed.", 0)
+			centre(pictureFailMsg(g.pv.path), 0)
 		default:
 			drawText(body, "Loading…", bx+bw/2, sy+sh/2, 13.5*u, withA(pgMute, fade), false, alignCenter)
 		}

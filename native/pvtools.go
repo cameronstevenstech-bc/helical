@@ -47,6 +47,20 @@ const (
 // imgExts are the image formats the native app can decode (Go standard library, plus BMP from golang.org/x/image and our own ICO reader).
 var imgExts = map[string]bool{"png": true, "jpg": true, "jpeg": true, "gif": true, "bmp": true, "ico": true}
 
+// thumbExts are files previewed by the picture saved inside them: OpenDocument drawings (LibreOffice Draw) keep a
+// small image of the first page at Thumbnails/thumbnail.png.
+var thumbExts = map[string]bool{"odg": true, "otg": true}
+
+// isPicture says whether a file is previewed as a picture: an image, or a file with a saved thumbnail.
+func pictureFailMsg(path string) string {
+	if thumbExts[extOf(path)] {
+		return "This drawing has no saved preview picture."
+	}
+	return "This image cannot be previewed."
+}
+
+func isPicture(e *entry) bool { return e != nil && !e.Dir && (imgExts[e.Ext] || thumbExts[e.Ext]) }
+
 func runTool(timeout time.Duration, name string, args ...string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()

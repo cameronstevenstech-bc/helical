@@ -95,6 +95,8 @@ It writes the icon (four sizes) and a launcher for your user only, into `~/.loca
 
 When a previewable file is selected a small tab appears on the details panel's left edge. Click it (or press `P`) and a white-page preview slides out from behind the panel; the tab stays exactly where it is, so the mouse never has to move, and flips its arrow. While open it follows your selection, closes by itself on files it can't preview, and `Esc`, `P`, the ✕ or the tab close it. Whether you left it open is remembered in `native-state.json`. The wheel scrolls the preview.
 
+**Drawings** (from 1.1.0-beta.3): LibreOffice Draw files (`.odg`, `.otg`) preview as the small picture of the first page that LibreOffice saves inside them (at most 256 pixels across, so soft when enlarged). A drawing saved without one says so.
+
 **Preview switch** (from 1.1.0-beta.3): a small document tab tucked behind the top-left edge of the details panel shows whether preview is on: a dim outlined page when off, a solid bright page with a soft glow when on. It and clicking it switches preview on or off even when the file in front cannot be previewed. With preview on, the drawer steps aside for files it cannot preview and comes back by itself on the next one it can. `Ctrl+P` (`Cmd+P` on a Mac) does the same from the keyboard. `F11` switches full screen on and off.
 
 - **The tab only appears when a preview will actually show.** It is hidden for unsupported or oversized files (documents 20 MB, images 64 MB, PDFs 200 MB), for PDFs when `pdftoppm`/`pdfinfo` are not installed, and for any file whose preview failed to load (you get a short message instead).

@@ -1,8 +1,10 @@
 package main
 
 import (
+	"archive/zip"
 	"image"
 	"image/color"
+	"image/png"
 	"math"
 	"os"
 	"time"
@@ -46,7 +48,7 @@ func (g *Game) imgSync(e *entry, now time.Time) {
 		}
 		break
 	}
-	if e == nil || e.Dir || !imgExts[e.Ext] || e.Size > maxImageBytes || g.pvFailed[e.Path] {
+	if !isPicture(e) || e.Size > maxImageBytes || g.pvFailed[e.Path] {
 		if g.img.path != "" {
 			g.img = imgState{seq: g.img.seq + 1}
 		}
@@ -76,6 +78,10 @@ func (g *Game) imgSync(e *entry, now time.Time) {
 			if err != nil {
 				return
 			}
+			if thumbExts[extOf(path)] {
+				out = odfThumbnail(rp)
+				return
+			}
 			f, err := os.Open(rp)
 			if err != nil {
 				return
@@ -94,12 +100,12 @@ func (g *Game) imgSync(e *entry, now time.Time) {
 // Clicking it opens the larger preview.
 func (g *Game) drawThumb(dst *ebiten.Image, e *entry, x, y, w float64, clickable bool) float64 {
 	u := g.sc
-	if e == nil || e.Dir || !imgExts[e.Ext] || e.Size > maxImageBytes {
+	if !isPicture(e) || e.Size > maxImageBytes {
 		return 0
 	}
 	switch {
 	case g.img.failed || g.pvFailed[e.Path]:
-		drawText(dst, "This image cannot be previewed.", x, y+8*u, 12.5*u, colMute, false, alignLeft)
+		drawText(dst, pictureFailMsg(e.Path), x, y+8*u, 12.5*u, colMute, false, alignLeft)
 		return 28 * u
 	case g.img.img == nil || g.img.path != e.Path:
 		drawText(dst, "Loading image…", x, y+8*u, 12.5*u, colMute, false, alignLeft)
@@ -124,4 +130,30 @@ func (g *Game) drawThumb(dst *ebiten.Image, e *entry, x, y, w float64, clickable
 		})
 	}
 	return th + 14*u
+}
+
+// odfThumbnail reads the small picture of the first page that LibreOffice saves inside an OpenDocument file
+// (Thumbnails/thumbnail.png, at most 256 pixels across). Nil when there is none.
+func odfThumbnail(path string) image.Image {
+	zr, err := zip.OpenReader(path)
+	if err != nil {
+		return nil
+	}
+	defer zr.Close()
+	for _, f := range zr.File {
+		if f.Name != "Thumbnails/thumbnail.png" || f.UncompressedSize64 > 8<<20 {
+			continue
+		}
+		rc, err := f.Open()
+		if err != nil {
+			return nil
+		}
+		defer rc.Close()
+		im, err := png.Decode(rc)
+		if err != nil {
+			return nil
+		}
+		return im
+	}
+	return nil
 }
