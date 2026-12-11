@@ -1,6 +1,6 @@
 # Helical Browser Desktop — Roadmap
 
-Living list. Current release: **1.0.0-rc.2** (release candidate for 1.0.0). In development: **1.1.0-beta.2** (SFTP, theme matching and the right-click menu where you click, in the native build). Order is a suggestion, not a commitment.
+Living list. Current release: **1.0.0-rc.2** (release candidate for 1.0.0). Latest beta: **1.1.0-beta.2** (SFTP, theme matching, right-click where you click). In development: **1.1.0-beta.3** (FTPS, plus preview and keyboard improvements already on `next`). Order is a suggestion, not a commitment.
 
 ## Versions
 
@@ -158,6 +158,7 @@ Wanted eventually; the value is still being weighed, so nothing here is committe
 - Built-in **SMB** client (and network discovery); first confirm UNC / mounted shares already work.
 - **Plain FTP and anonymous FTP** (with a plain-FTP warning), if a need appears. FTPS is no longer parked: it is row 4b. The plan is in the plan document.
 - **WebDAV**.
+- **OneNote (`.one`) preview** (Cameron asked, 11 Dec). Parked: a deep, versioned binary format (MS-ONESTORE); text alone would be a large reader, there is no saved picture to show, no known Go library, and most notebooks now live in OneDrive rather than as local files. OneNote can export pages to PDF, which already previews.
 - LibreOffice optional **"Rendered"** mode for Office documents (agreed earlier; optional extra, Page | Rendered | Text, only when `soffice` is installed).
 - Native-build form widgets for connections and settings (decide with the browser build proven first).
 - Connection-aware transfer queue (pause/resume, retry); server-side checksums.
