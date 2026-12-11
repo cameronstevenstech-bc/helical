@@ -966,44 +966,59 @@ func (g *Game) drawPVTab(dst *ebiten.Image) {
 	}
 }
 
-// drawPVSwitch draws the document switch: a small tab on the top-left edge of the details panel (or the window's
-// right edge when there is no panel) that shows whether preview is on, and switches it. It glows while on.
+// drawPVSwitch draws the preview switch: a small tab tucked behind the top-left edge of the details panel (or the
+// window's right edge when there is no panel) that shows whether preview is on, and switches it. It is drawn before
+// the panel, so the panel hides its right end. The state is in the page itself, not only in its colour: off is a dim
+// outlined page, on is a solid, bright page with a soft glow.
 func (g *Game) drawPVSwitch(dst *ebiten.Image) {
 	u := g.sc
 	edge, top := float64(g.W), 68*u
 	if px, py, _, _, ok := g.panelRect(); ok {
 		edge, top = px, py
 	}
-	w, h := 26*u, 32*u
+	w, h := 26*u, 32*u // the part that shows
 	x, y := edge-w, top+14*u
 	on := g.pv.want
 	hot := g.mx >= x && g.mx <= x+w && g.my >= y && g.my <= y+h && g.modal == nil && g.np == nil
-	fill := color.NRGBA{10, 30, 56, 240}
-	ink := withA(colFg, 0.55)
-	if on {
-		for i := 3.0; i >= 1; i-- { // a soft glow around the tab
-			fillRRect(dst, x-i*2*u, y-i*2*u, w+i*2*u, h+i*4*u, (8+i*2)*u, withA(colAccent, 0.07))
-		}
-		fill, ink = colAccent, colInk
-	}
+	fill := color.NRGBA{8, 24, 46, 245}
 	if hot {
-		fill = lerpCol(fill, color.NRGBA{255, 255, 255, 255}, 0.18)
-		ink = withA(ink, 1)
+		fill = lerpCol(fill, color.NRGBA{255, 255, 255, 255}, 0.12)
 	}
-	fillRRect(dst, x-3*u, y+3*u, w, h, 7*u, color.NRGBA{0, 0, 0, 60})
-	fillRRect(dst, x, y, w+8*u, h, 7*u, fill)
-	if !on {
-		outline(dst, x, y, w+8*u, h, u, withA(colAccent, 0.5))
-	}
-	// the document: a page with a folded corner and three lines of text
+	// Clip at the panel's edge: the panel is slightly see-through, so the hidden end must not be drawn at all.
+	dst = dst.SubImage(image.Rect(int(x-8*u), int(y-8*u), int(math.Ceil(edge)), int(y+h+8*u))).(*ebiten.Image)
+	fillRRect(dst, x-3*u, y+3*u, w+14*u, h, 7*u, color.NRGBA{0, 0, 0, 60})
+	fillRRect(dst, x, y, w+14*u, h, 7*u, fill) // runs on under the panel, which covers its right end
+	outline(dst, x, y, w+14*u, h, u, withA(colAccent, 0.45))
+	// the page: a folded corner and three lines of text
 	cx, cy := x+w/2, y+h/2
 	pw, ph, f := 12*u, 16*u, 4*u
 	l, t := cx-pw/2, cy-ph/2
-	fillPoly(dst, [][2]float64{{l, t}, {l + pw - f, t}, {l + pw, t + f}, {l + pw, t + ph}, {l, t + ph}}, ink)
-	bg := fill
-	fillPoly(dst, [][2]float64{{l + pw - f, t}, {l + pw, t + f}, {l + pw - f, t + f}}, lerpCol(bg, color.NRGBA{0, 0, 0, 255}, 0.25))
-	for i := 0.0; i < 3; i++ {
-		rect(dst, l+2.5*u, t+6*u+i*3.2*u, pw-5*u-boolF(i == 2)*3*u, 1.3*u, bg)
+	pts := [][2]float64{{l, t}, {l + pw - f, t}, {l + pw, t + f}, {l + pw, t + ph}, {l, t + ph}}
+	if on {
+		glow := lerpCol(colAccent, color.NRGBA{255, 255, 255, 255}, 0.35)
+		for r := 13.0; r >= 7; r -= 2 { // the soft glow behind the page
+			fillCircle(dst, cx, cy, r*u, withA(glow, 0.10))
+		}
+		page := lerpCol(colAccent, color.NRGBA{255, 255, 255, 255}, 0.75)
+		fillPoly(dst, pts, page)
+		fillPoly(dst, [][2]float64{{l + pw - f, t}, {l + pw, t + f}, {l + pw - f, t + f}}, lerpCol(page, color.NRGBA{0, 0, 0, 255}, 0.25))
+		for i := 0.0; i < 3; i++ {
+			rect(dst, l+2.5*u, t+6*u+i*3.2*u, pw-5*u-boolF(i == 2)*3*u, 1.3*u, withA(colInk, 0.8))
+		}
+	} else {
+		ink := withA(colFg, 0.45)
+		if hot {
+			ink = withA(colFg, 0.8)
+		}
+		for k := range pts { // the outline of the page
+			a, b := pts[k], pts[(k+1)%len(pts)]
+			line(dst, a[0], a[1], b[0], b[1], 1.3*u, ink)
+		}
+		line(dst, l+pw-f, t, l+pw-f, t+f, 1.1*u, ink)
+		line(dst, l+pw-f, t+f, l+pw, t+f, 1.1*u, ink)
+		for i := 0.0; i < 3; i++ {
+			rect(dst, l+2.5*u, t+6*u+i*3.2*u, pw-5*u-boolF(i == 2)*3*u, 1.1*u, ink)
+		}
 	}
 	if hot {
 		tip := "Preview off · " + modName() + "P"

@@ -82,11 +82,11 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	g.drawHeader(screen)
 	g.drawInfo(screen)
 	g.drawDrawer(screen)
+	g.drawPVSwitch(screen) // before the panel, which hides its right end
 	if px, py, pw, ph, ok := g.panelRect(); ok {
 		g.drawPanel(screen, px, py, pw, ph)
 	}
 	g.drawPVTab(screen)
-	g.drawPVSwitch(screen)
 	g.drawOpsDrawer(screen)
 	g.drawHelp(screen)
 	g.drawToast(screen)
