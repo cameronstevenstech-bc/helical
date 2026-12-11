@@ -1,13 +1,13 @@
 # Helical Browser Desktop — Roadmap
 
-Living list. Current release: **1.0.0-rc.1** (release candidate for 1.0.0). In development: **1.1.0-beta.2** (SFTP, theme matching and the right-click menu where you click, in the native build). Order is a suggestion, not a commitment.
+Living list. Current release: **1.0.0-rc.2** (release candidate for 1.0.0). In development: **1.1.0-beta.2** (SFTP, theme matching and the right-click menu where you click, in the native build). Order is a suggestion, not a commitment.
 
 ## Versions
 
 - **1.0.0** is this build, now at release candidate 1.0.0-rc.1 (developed from 0.13.0 through betas 1 to 7), once it has been tested and the reported problems are fixed (see "Path to 1.0.0"). It is local files only.
 - **1.1 and later** add connecting to servers and duplicate detection, in the standard way: new features raise the minor number. Suggested numbers are in "Version 1.1 plan". The maintainer chooses them.
 - **2.0.0** is kept for a real breaking change (for example a change that stops saved state or command-line options from working). Nothing planned needs it.
-- **Branches.** `main` carries the work. Tag `v1.0.0` when it is ready. Then 1.1 work continues on `main`, and a `release/1.0` branch is cut only if 1.0 needs a fix while 1.1 is unfinished. Fixes made there are merged into `main`. Both builds share Go files, and each shared file must stay identical across both modules.
+- **Branches.** `main` carries the 1.0 line; tag `v1.0.0` there when it is ready. 1.1 work is on the `next` branch until then (from 1.1.0-beta.2, 8 Dec 2026), and merges into `main` after `v1.0.0`; from then a `release/1.0` branch is cut only if 1.0 needs a fix while 1.1 is unfinished. Fixes made there are merged into `main`. Both builds share Go files, and each shared file must stay identical across both modules.
 
 Helical is meant to be **quick, visual and fun**. We serve the person using it, not a feature count.
 
