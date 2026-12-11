@@ -898,8 +898,13 @@ func (g *Game) input(now time.Time) {
 		g.setTarget(0)
 	case inpututil.IsKeyJustPressed(ebiten.KeyEnd):
 		g.setTarget(float64(n - 1))
-	case inpututil.IsKeyJustPressed(ebiten.KeySpace):
-		g.audToggleSelected()
+	case inpututil.IsKeyJustPressed(ebiten.KeySpace): // the front item: music plays or pauses, anything else is selected or unselected
+		if isAudio(g.cur()) {
+			g.audToggleSelected()
+		} else if i := g.sel(); i >= 0 && i < len(g.view) {
+			g.toggleAt(i)
+			g.anchor = g.view[i].Path
+		}
 	case inpututil.IsKeyJustPressed(ebiten.KeyEnter):
 		g.openEntry(g.cur()) // acts on the target item, not the one still animating
 	case inpututil.IsKeyJustPressed(ebiten.KeyBackspace):

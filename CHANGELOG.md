@@ -6,6 +6,7 @@ All notable changes, newest first. The same list is kept in `ROADMAP.md` under "
 
 - **The helix makes room for the preview** (native build): as the preview drawer slides in, the helix narrows and moves left so nothing hides behind the drawer, and it widens again as the drawer closes. On smaller windows the drawer is a little narrower (never under 480) so the helix keeps room for its labels.
 - **The preview drawer starts below the File actions slide-out** (F9), so the two never overlap.
+- **Space selects** (native build): on any item that is not music, Space selects or unselects the front item, so you can review files and pick them as you go. On a song it still plays or pauses. (Before, Space only played and paused music, and did nothing on other files.)
 - Coming in this beta: FTPS.
 
 ## 1.1.0-beta.2

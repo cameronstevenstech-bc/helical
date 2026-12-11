@@ -60,7 +60,7 @@ The Windows setup program, the Linux `.deb` / `install.sh` and the macOS install
 
 ## Audio player (in the details panel)
 
-Select an MP3, WAV or OGG (Vorbis) file and a small player is pinned to the bottom of the details panel: back to start, play/pause, stop, the elapsed/total time and a seek bar you can click. `Space` toggles play/pause for the selected file. A song keeps playing when you move to other files (see *play-persist* below). It is built on Ebitengine's own audio package (pure-Go decoders), so no extra programs are needed.
+Select an MP3, WAV or OGG (Vorbis) file and a small player is pinned to the bottom of the details panel: back to start, play/pause, stop, the elapsed/total time and a seek bar you can click. `Space` toggles play/pause when the front item is a song; on any other item it selects or unselects it (from 1.1.0-beta.3). A song keeps playing when you move to other files (see *play-persist* below). It is built on Ebitengine's own audio package (pure-Go decoders), so no extra programs are needed.
 
 - FLAC, M4A, AAC, Opus and WMA are not supported here; the panel says so and **Open** still launches your default player.
 - The first Play loads the file; if the machine has no audio output the panel says "No audio output is available."
