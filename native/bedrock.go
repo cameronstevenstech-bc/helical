@@ -47,6 +47,7 @@ type cairnState struct {
 	drives  map[string]*cairnDrive
 	status  map[string]brInfo // item path -> state, for the folder on screen
 	at      time.Time         // when the list was last read
+	told    bool              // a csCairn error has been shown once
 }
 
 type brInfo struct {
@@ -54,11 +55,33 @@ type brInfo struct {
 	by   string // the entry that protects it (for brInherited), as csCairn writes it
 }
 
-// cairnInit looks for csCairn once at start.
+// cairnInit looks for csCairn once at start, then reads the bedrock list in the background.
 func (g *Game) cairnInit() {
-	g.cairn.bin, _ = exec.LookPath("cairn")
+	g.cairn.bin = findCairn()
 	g.cairn.drives = map[string]*cairnDrive{}
 	g.cairn.status = map[string]brInfo{}
+	if g.uiCh != nil {
+		g.cairnRefresh()
+	}
+}
+
+// findCairn finds csCairn's `cairn` command: on the PATH, or where csCairn's installer puts it (~/.local/bin), which
+// a program started from the desktop menu may not have on its PATH until the next login.
+func findCairn() string {
+	if p, err := exec.LookPath("cairn"); err == nil {
+		return p
+	}
+	home, _ := os.UserHomeDir()
+	for _, p := range []string{
+		filepath.Join(home, ".local", "bin", "cairn"),
+		filepath.Join(home, ".cargo", "bin", "cairn"),
+		"/usr/local/bin/cairn",
+	} {
+		if fi, err := os.Stat(p); err == nil && fi.Mode().IsRegular() && fi.Mode()&0o111 != 0 {
+			return p
+		}
+	}
+	return ""
 }
 
 // cairnOn says whether bedrock is offered at all: csCairn is installed and its list could be read.
@@ -77,7 +100,11 @@ func (g *Game) cairnRefresh() {
 		g.onUI(func() {
 			g.cairn.busy = false
 			if err != nil {
-				g.cairn.loaded = false // csCairn present but not set up (no central database yet): stay out of the way
+				g.cairn.loaded = false // csCairn present but not answering (not set up yet?): say so once, then stay out of the way
+				if !g.cairn.told {
+					g.cairn.told = true
+					g.toast("csCairn found, but it says: " + cairnErr(out, err))
+				}
 				return
 			}
 			g.cairn.entries = parseBedrockList(string(out))

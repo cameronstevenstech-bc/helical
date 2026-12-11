@@ -71,7 +71,7 @@ func (g *Game) ctxItems(e *entry) []ctxItem {
 			case brInherited:
 				rows = append(rows, ctxItem{label: "Bedrock through " + ellipsize(brShow(b.by), 220*g.sc, 13.5*g.sc, false), off: true, plain: true})
 			default:
-				rows = append(rows, ctxItem{label: "Make &bedrock", key: mod + "B", fn: g.bedrockToggleFront, off: bedrockRefusal(g, e) != ""})
+				rows = append(rows, ctxItem{label: "Make &bedrock", key: mod + "B", fn: g.bedrockToggleFront}) // where it can't be done, choosing it says why
 			}
 		}
 	}
