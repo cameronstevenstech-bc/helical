@@ -2,7 +2,13 @@
 
 All notable changes, newest first. The same list is kept in `ROADMAP.md` under "Done recently". Versions before 0.10.0 were prototypes and are not listed.
 
-## 1.1.0-beta.2 (development)
+## 1.1.0-beta.3 (development)
+
+- **The helix makes room for the preview** (native build): as the preview drawer slides in, the helix narrows and moves left so nothing hides behind the drawer, and it widens again as the drawer closes. On smaller windows the drawer is a little narrower (never under 480) so the helix keeps room for its labels.
+- **The preview drawer starts below the File actions slide-out** (F9), so the two never overlap.
+- Coming in this beta: FTPS.
+
+## 1.1.0-beta.2
 
 - **Right-click opens the menu where you click** (native build). The menu is about the item under the pointer and the helix no longer spins to it first; choosing an action brings the item forward and does it. Right-click on empty space gives the folder's menu (Paste, New folder, New file). On by default; **Settings → Mouse → Right-click opens the menu where I click** switches back to the 1.0 way. The Menu key and Shift+F10 still open the menu for the front item.
 

@@ -402,6 +402,14 @@ func (g *Game) geom() geom {
 		panelW = (300 + 24) * u
 	}
 	usable := float64(g.W) - panelW
+	// While the preview drawer is open the helix makes room for it: it narrows and moves left as the drawer slides in,
+	// and widens again as it slides out. It keeps a sensible minimum on a narrow window.
+	if g.pv.anim > 0.001 {
+		dx, _, _, _, _, _ := g.pvGeom()
+		if room := math.Max(dx-16*u, math.Min(usable, 320*u)); room < usable {
+			usable -= (usable - room) * easeOut(g.pv.anim)
+		}
+	}
 	R := clamp(usable/u*0.22, 100, 300) * u
 	m := geom{R: R, F: 3.2 * R, pitch: g.pitch(), cx: usable / 2, cy: top + (float64(g.H)-top)/2, panelW: panelW, top: top, step: 0.5}
 	// A short list in a tall window (a monitor turned on its side) would leave most of the height empty. Then the

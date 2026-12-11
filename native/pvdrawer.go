@@ -163,12 +163,18 @@ func (g *Game) pvGeom() (dx, dy, dw, dh, edge float64, havePanel bool) {
 		edge = px
 		right = px - 12*u
 	}
-	dw = math.Min(680*u, right-36*u)
+	// Up to 680 wide, but on a smaller window it leaves the helix about 420 to the left of it (it never goes below
+	// 480 for that, so a page stays readable).
+	dw = math.Min(680*u, right-420*u)
+	if dw < 480*u {
+		dw = math.Min(480*u, right-36*u)
+	}
 	if dw < 160*u {
 		dw = math.Min(160*u, float64(g.W))
 	}
-	dy = 68 * u
-	dh = float64(g.H) - 68*u - 34*u
+	_, oy, _, oh, _, _ := g.opsGeom()
+	dy = oy + oh + 10*u // below the File actions slide-out (F9), so the two never overlap
+	dh = float64(g.H) - dy - 34*u
 	return right - dw, dy, dw, dh, edge, ok
 }
 
