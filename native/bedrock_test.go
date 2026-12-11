@@ -94,3 +94,29 @@ func TestCairnDriveOf(t *testing.T) {
 		t.Fatal("a folder outside any csCairn drive has no drive")
 	}
 }
+
+// A link in the home folder to a folder on a csCairn drive is on that drive, as csCairn sees it.
+func TestCairnLocateThroughLink(t *testing.T) {
+	drive, home := t.TempDir(), t.TempDir()
+	os.MkdirAll(filepath.Join(drive, ".cairn"), 0o755)
+	os.WriteFile(filepath.Join(drive, ".cairn", "drive.toml"), []byte("id = \"x\"\nlabel = \"Storage\"\n"), 0o644)
+	os.MkdirAll(filepath.Join(drive, "Documents", "Taxes"), 0o755)
+	os.Symlink(filepath.Join(drive, "Documents"), filepath.Join(home, "Documents"))
+	os.Symlink(filepath.Join(drive, "Documents", "Taxes"), filepath.Join(home, "MyTaxes"))
+	g := &Game{}
+	g.cairnInit()
+	g.cairn.loaded, g.cairn.bin = true, "cairn"
+	g.cairn.entries = parseBedrockList("Storage            Documents/Taxes   (since -)\n")
+	if d, rel, ok := g.cairnLocate(filepath.Join(home, "MyTaxes")); !ok || d.label != "Storage" || rel != "Documents/Taxes" {
+		t.Fatalf("link to the folder: %v %q %v", d, rel, ok)
+	}
+	if b := g.bedrockOf(&entry{Name: "MyTaxes", Path: filepath.Join(home, "MyTaxes"), Dir: true}); b.kind != brDirect {
+		t.Errorf("the link shows the folder's bedrock: %+v", b)
+	}
+	if b := g.bedrockOf(&entry{Name: "Taxes", Path: filepath.Join(home, "Documents", "Taxes"), Dir: true}); b.kind != brDirect {
+		t.Errorf("inside a linked folder: %+v", b)
+	}
+	if b := g.bedrockOf(&entry{Name: "Documents", Path: filepath.Join(home, "Documents"), Dir: true}); b.kind != brNone {
+		t.Errorf("the linked parent is not bedrock: %+v", b)
+	}
+}

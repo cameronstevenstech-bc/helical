@@ -120,8 +120,8 @@ func (g *Game) cairnFolderOpened(dir string) {
 		return
 	}
 	g.cairn.status = map[string]brInfo{}
-	if d := g.cairnDriveOf(dir); d != nil && (!g.cairn.loaded || time.Since(g.cairn.at) > 5*time.Second) {
-		g.cairnRefresh() // changes made in csCairn or Dolphin show when a folder opens
+	if !g.cairn.loaded || time.Since(g.cairn.at) > 5*time.Second {
+		g.cairnRefresh() // changes made in csCairn or Dolphin show when a folder opens (any folder: links can lead onto a csCairn drive)
 	}
 }
 
@@ -223,13 +223,33 @@ func (g *Game) bedrockOf(e *entry) brInfo {
 		return b
 	}
 	b := brInfo{}
-	if d := g.cairnDriveOf(filepath.Dir(e.Path)); d != nil {
-		if rel, ok := cairnRel(d, e.Path); ok {
-			b = bedrockStatus(entriesFor(g.cairn.entries[""], d.label), rel)
-		}
+	if d, rel, ok := g.cairnLocate(e.Path); ok {
+		b = bedrockStatus(entriesFor(g.cairn.entries[""], d.label), rel)
 	}
 	g.cairn.status[e.Path] = b
 	return b
+}
+
+// cairnLocate finds the csCairn drive holding an item and its path on that drive, the way csCairn's own `locate`
+// does: links are followed first (a link in the home folder to a folder on /storage is on /storage's drive), then
+// the nearest folder at or above the real path with .cairn/drive.toml is the drive.
+func (g *Game) cairnLocate(p string) (*cairnDrive, string, bool) {
+	if p == "" || isRemote(p) {
+		return nil, "", false
+	}
+	if _, inner, ok := splitVirtual(p); ok && inner != "" {
+		return nil, "", false
+	}
+	abs, err := filepath.EvalSymlinks(p)
+	if err != nil {
+		return nil, "", false
+	}
+	d := g.cairnDriveOf(abs)
+	if d == nil {
+		return nil, "", false
+	}
+	rel, ok := cairnRel(d, abs)
+	return d, rel, ok
 }
 
 // cairnRel is an item's path relative to its csCairn drive, with forward slashes, as csCairn keeps it.
@@ -415,7 +435,7 @@ func bedrockRefusal(g *Game, e *entry) string {
 	if _, inner, ok := splitVirtual(e.Path); ok && inner != "" {
 		return "Files inside an archive can't be bedrock; make the archive bedrock instead."
 	}
-	if g.cairnDriveOf(filepath.Dir(e.Path)) == nil {
+	if _, _, ok := g.cairnLocate(e.Path); !ok {
 		return "This isn't on a drive csCairn tracks. Track the drive in csCairn first."
 	}
 	if strings.ContainsAny(e.Name, "*?") { // csCairn would read * and ? as a pattern
