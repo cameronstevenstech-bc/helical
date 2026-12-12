@@ -541,6 +541,7 @@ func (g *Game) Update() error {
 	cx, cy := ebiten.CursorPosition()
 	// CursorPosition is already in the same (scaled) units that Layout returns, so it must not be scaled again
 	g.mx, g.my = float64(cx), float64(cy)
+	dbg.update(g)
 	g.drain()
 	g.input(now)
 	g.audSync(now)

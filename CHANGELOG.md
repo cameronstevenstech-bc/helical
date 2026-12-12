@@ -4,6 +4,9 @@ All notable changes, newest first. The same list is kept in `ROADMAP.md` under "
 
 ## 1.1.0-beta.3 (development)
 
+- **Test builds keep their own settings** (native build): a build whose version has `-dev.` in it saves the window place, the folder last open and preview on or off in `native-state-dev.json`, so trying a test build no longer changes how the installed Helical opens. Saved servers and accepted host keys are still shared.
+- **`-debug FILE`** (native build): writes a log of the screens (names, sizes, scales), the window (place, size, monitor), and every click, wheel turn and pointer move as Helical sees them, with the part of the window each lands in. For reports of mouse or screen trouble that only show on one machine. Letters and digits typed are counted, not written down.
+
 - **The helix makes room for the preview** (native build): as the preview drawer slides in, the helix narrows and moves left so nothing hides behind the drawer, and it widens again as the drawer closes. On smaller windows the drawer is a little narrower (never under 480) so the helix keeps room for its labels.
 - **The preview drawer starts below the File actions slide-out** (F9), so the two never overlap.
 - **Space selects, Shift+Space plays** (native build): Space selects or unselects the front item, whatever it is, so you can review files and pick them as you go. **Shift+Space** plays or pauses music: the song in front, or the one already playing or paused while you look at other files. (Before, Space only played and paused music.) Ctrl+Space is no longer needed and is gone. The help lists: Select or unselect, Space or Shift-click; Play or pause music, Shift+Space.

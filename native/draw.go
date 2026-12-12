@@ -14,6 +14,7 @@ import (
 
 func (g *Game) Layout(ow, oh int) (int, int) {
 	sc := ebiten.DeviceScaleFactor()
+	dbg.layout(ow, oh)
 	return int(math.Round(float64(ow) * sc)), int(math.Round(float64(oh) * sc))
 }
 

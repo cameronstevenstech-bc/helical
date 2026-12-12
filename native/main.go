@@ -38,6 +38,7 @@ func main() {
 		instDesk   = flag.Bool("install-desktop", false, "Linux: add the app-menu launcher and taskbar icon for this user, then exit")
 		uninstDesk = flag.Bool("uninstall-desktop", false, "Linux: remove the launcher and icon, then exit")
 		noLauncher = flag.Bool("no-launcher", false, "Linux: do not add or refresh the app-menu launcher and icon at start")
+		debugFile  = flag.String("debug", "", "write a log of the screens, the window and the mouse to this file (for bug reports)")
 		savePower  = flag.Bool("save-power", false, "Linux: drop to render-on-demand when idle (uses less power, but can flicker on some Wayland setups)")
 	)
 	flag.Parse()
@@ -56,6 +57,13 @@ func main() {
 
 	if runtime.GOOS == "linux" && !*noLauncher && *shot == "" {
 		runDesktopInstall(false, true) // quiet; keeps the taskbar icon working with no extra step
+	}
+	if *debugFile != "" {
+		if err := openDebugLog(*debugFile); err != nil {
+			fmt.Fprintln(os.Stderr, "debug log:", err)
+		} else {
+			fmt.Fprintln(os.Stderr, "debug log:", *debugFile)
+		}
 	}
 	st := loadState()
 	if *shot != "" {
@@ -84,6 +92,12 @@ func main() {
 		if ws.X+ws.W >= 100 && ws.Y >= -20 && ws.Y <= 6000 && ws.X <= 12000 {
 			ebiten.SetWindowPosition(ws.X, ws.Y)
 		}
+	}
+	if p, err := statePath(); err == nil {
+		dbg.printf("settings file %s", p)
+	}
+	if ws := saved.Window; ws != nil {
+		dbg.printf("saved window: at %d,%d size %dx%d maximized %v", ws.X, ws.Y, ws.W, ws.H, ws.Max)
 	}
 	ebiten.SetWindowTitle(appName)
 	ebiten.SetWindowSize(w, h)

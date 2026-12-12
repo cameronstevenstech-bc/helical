@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 )
 
@@ -47,7 +48,7 @@ var statePath = func() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(d, "helical", "native-state.json"), nil
+	return filepath.Join(d, "helical", stateFileName(version)), nil
 }
 
 func loadState() *stateStore {
@@ -171,4 +172,13 @@ func (st *stateStore) setPrefs(p userPrefs) {
 	}
 	st.cur.Prefs = p
 	st.save()
+}
+
+// stateFileName keeps test builds (versions with -dev. in them) in a settings file of their own, so trying a test
+// build never changes how the installed Helical opens (window place, preview on or off, the folder last open).
+func stateFileName(v string) string {
+	if strings.Contains(v, "-dev.") {
+		return "native-state-dev.json"
+	}
+	return "native-state.json"
 }
