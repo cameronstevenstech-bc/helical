@@ -19,6 +19,7 @@ All notable changes, newest first. The same list is kept in `ROADMAP.md` under "
   - **charts and images** (`.odc`, `.odi` and templates) and old **drawings** (`.sxd`, `.std`) by their saved picture, like ODG; a flat drawing (`.fodg`) shows its text, page by page.
   - These files are also coloured by kind on the helix (documents, spreadsheets, presentations, images; Base as data).
 - **ODG drawings preview** (native build): LibreOffice Draw files (`.odg`, and `.otg` templates) show the picture of the first page that LibreOffice saves inside them, in the details panel and in the preview. It is a small picture (LibreOffice keeps it at most 256 pixels across), so it looks soft when enlarged; other pages are not shown. A drawing saved without that picture says so.
+- **Windows: the programs carry Helical's icon** (both builds and the setup programs). Explorer, a pinned taskbar button and the setup program now show it instead of Windows' plain program icon. Shortcuts already had it. Made by a small standard-library generator (`go run ./packaging/winicon`) from `packaging/icons`, which now also has 16, 24 and 32 px sizes.
 - Coming in this beta: FTPS.
 
 ## 1.1.0-beta.2

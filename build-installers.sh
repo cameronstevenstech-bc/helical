@@ -27,7 +27,8 @@ case "$W" in /tmp/helical-inst.*) ;; *) echo "bad temp dir" >&2; exit 1 ;; esac
 cleanup() { rm -f "$ROOT"/installer/payload/app.exe "$ROOT"/installer/payload/icon.ico; rm -rf -- "$W"; }
 trap cleanup EXIT
 
-# ---- icons: the program draws its own logo; packaging/icons holds it as PNGs (48-256 px) ----
+# ---- icons: the program draws its own logo; packaging/icons holds it as PNGs (16-256 px). The Windows programs
+# carry it inside them (rsrc_windows_*.syso, made by `go run ./packaging/winicon`; run that after changing the PNGs) ----
 mkdir -p "$W/icons"
 for n in 48 64 128 256; do
   [ -f "packaging/icons/$n.png" ] || { echo "missing packaging/icons/$n.png" >&2; exit 1; }
