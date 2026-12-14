@@ -25,7 +25,9 @@ import (
 	"io/fs"
 	"net"
 	"net/textproto"
+	"os"
 	"path"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -40,17 +42,19 @@ const anonymousUser = "anonymous"
 // ftpsRootCAs replaces the system's trusted authorities in tests. nil means the system's.
 var ftpsRootCAs *x509.CertPool
 
-// certUntrusted is a server whose certificate could not be checked. It is refused.
+// certUntrusted is a server whose certificate could not be checked the usual way (for example a NAS with a
+// self-signed one). Like a new SSH server, it can be trusted by its fingerprint, once, by the person.
 type certUntrusted struct {
 	Conn, Host  string
 	Fingerprint string // SHA-256 of the certificate the server showed
 	Subject     string
 	Issuer      string
 	Reason      string
+	Expires     time.Time
 }
 
 func (e *certUntrusted) Error() string {
-	return "not connected: the certificate of " + e.Host + " could not be checked (" + e.Reason + ")"
+	return "the certificate of " + e.Host + " could not be checked (" + e.Reason + "); its fingerprint is " + e.Fingerprint
 }
 
 // ftpsSpec works out user, host and port from an FTPS connection name.
@@ -125,8 +129,8 @@ func (l *ftpsLogin) dial() (*ftp.ServerConn, error) {
 }
 
 // ftpsConnect opens (or reopens) an FTPS connection. pw may be empty for anonymous login; otherwise a password is
-// asked for first. trust is not used: an FTPS server is trusted through its certificate only.
-func ftpsConnect(conn, pw, _ string) error {
+// asked for first. trust is a certificate fingerprint the person has just accepted (a self-signed server).
+func ftpsConnect(conn, pw, trust string) error {
 	spec, err := ftpsSpec(conn)
 	if err != nil {
 		return err
@@ -146,7 +150,8 @@ func ftpsConnect(conn, pw, _ string) error {
 			host = ip
 		}
 	}
-	var seen []*x509.Certificate
+	pinKey := net.JoinHostPort(spec.Host, strconv.Itoa(spec.Port))
+	accepted := "" // the fingerprint that passed, when it passed by being pinned or just trusted
 	tlsc := &tls.Config{
 		ServerName: spec.Host,
 		RootCAs:    ftpsRootCAs,
@@ -158,17 +163,26 @@ func ftpsConnect(conn, pw, _ string) error {
 		// forward-secret, authenticated ciphers for it.
 		MaxVersion:         tls.VersionTLS12,
 		ClientSessionCache: tls.NewLRUClientSessionCache(16), // data connections resume the control's session
+		// The certificate is checked here rather than by Go's default (InsecureSkipVerify only hands the check to
+		// VerifyConnection, which runs on every connection, the data connections included): first the usual way,
+		// against the trusted authorities and the server's name; failing that, against the one fingerprint this
+		// computer trusts for this server (accepted by the person once, as for SSH), or the one just accepted.
+		InsecureSkipVerify: true,
 		VerifyConnection: func(cs tls.ConnectionState) error {
-			seen = cs.PeerCertificates
-			return nil
+			return checkFTPSCert(conn, spec, pinKey, trust, cs, &accepted)
 		},
 	}
 	login := &ftpsLogin{spec: spec, pw: pw, addr: net.JoinHostPort(host, strconv.Itoa(spec.Port)), tlsc: tlsc}
 	c, err := login.dial()
 	if err != nil {
-		return ftpsConnectErr(conn, spec, pw, err, seen)
+		return ftpsConnectErr(conn, spec, pw, err)
 	}
-	tlsc.VerifyConnection = nil
+	if accepted != "" && accepted == trust {
+		if err := pinFTPSCert(pinKey, trust); err != nil {
+			_ = c.Quit()
+			return fmt.Errorf("could not remember the certificate: %v", err)
+		}
+	}
 	f := &ftpsRFS{login: login, c: c}
 	home, err := c.CurrentDir()
 	if err != nil || !strings.HasPrefix(home, "/") {
@@ -182,23 +196,14 @@ func ftpsConnect(conn, pw, _ string) error {
 }
 
 // ftpsConnectErr turns a failed connection into what the Servers dialog understands.
-func ftpsConnectErr(conn string, spec hostSpec, pw string, err error, certs []*x509.Certificate) error {
-	var ce *tls.CertificateVerificationError
-	var ua x509.UnknownAuthorityError
-	var hn x509.HostnameError
-	var inv x509.CertificateInvalidError
-	if errors.As(err, &ce) || errors.As(err, &ua) || errors.As(err, &hn) || errors.As(err, &inv) {
-		cu := &certUntrusted{Conn: conn, Host: spec.Host, Reason: certReason(err)}
-		if ce != nil && len(ce.UnverifiedCertificates) > 0 {
-			certs = ce.UnverifiedCertificates
-		}
-		if len(certs) > 0 {
-			sum := sha256.Sum256(certs[0].Raw)
-			cu.Fingerprint = colonHex(sum[:])
-			cu.Subject = certs[0].Subject.CommonName
-			cu.Issuer = certs[0].Issuer.CommonName
-		}
+func ftpsConnectErr(conn string, spec hostSpec, pw string, err error) error {
+	var cu *certUntrusted
+	var cc *certChanged
+	if errors.As(err, &cu) {
 		return cu
+	}
+	if errors.As(err, &cc) {
+		return cc
 	}
 	var te *textproto.Error
 	if errors.As(err, &te) {
@@ -220,6 +225,109 @@ func ftpsConnectErr(conn string, spec hostSpec, pw string, err error, certs []*x
 		return fmt.Errorf("could not connect to %s: %s", spec.Host, te.Msg)
 	}
 	return fmt.Errorf("could not connect to %s: %v", spec.Host, err)
+}
+
+// certChanged is a server whose certificate is not the one trusted before. It is refused.
+type certChanged struct {
+	Conn, Host  string
+	Fingerprint string // what it shows now
+	File        string // where the trusted one is kept
+}
+
+func (e *certChanged) Error() string {
+	return "not connected: the certificate of " + e.Host + " has changed since you trusted it (now " + e.Fingerprint +
+		"). Someone may be pretending to be it, or it was given a new certificate. If you know it was, remove its line from " + e.File
+}
+
+// ftpsCertsFile keeps the certificates trusted by hand: one "host:port fingerprint" per line.
+var ftpsCertsFile = func() string {
+	d, err := os.UserConfigDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(d, "helical", "ftps_certs")
+}
+
+var pinMu sync.Mutex
+
+func pinnedFTPSCert(key string) string {
+	pinMu.Lock()
+	defer pinMu.Unlock()
+	f := ftpsCertsFile()
+	if f == "" {
+		return ""
+	}
+	b, err := os.ReadFile(f)
+	if err != nil {
+		return ""
+	}
+	for _, l := range strings.Split(string(b), "\n") {
+		if k, fp, ok := strings.Cut(strings.TrimSpace(l), " "); ok && k == key {
+			return strings.TrimSpace(fp)
+		}
+	}
+	return ""
+}
+
+func pinFTPSCert(key, fp string) error {
+	pinMu.Lock()
+	defer pinMu.Unlock()
+	f := ftpsCertsFile()
+	if f == "" {
+		return errors.New("no settings folder")
+	}
+	var keep []string
+	if b, err := os.ReadFile(f); err == nil {
+		for _, l := range strings.Split(string(b), "\n") {
+			if l = strings.TrimSpace(l); l != "" && !strings.HasPrefix(l, key+" ") {
+				keep = append(keep, l)
+			}
+		}
+	}
+	keep = append(keep, key+" "+fp)
+	if err := os.MkdirAll(filepath.Dir(f), 0o700); err != nil {
+		return err
+	}
+	tmp := f + ".tmp"
+	if err := os.WriteFile(tmp, []byte(strings.Join(keep, "\n")+"\n"), 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, f)
+}
+
+// checkFTPSCert is the certificate check for every FTPS connection (see ftpsConnect).
+func checkFTPSCert(conn string, spec hostSpec, key, trust string, cs tls.ConnectionState, accepted *string) error {
+	if len(cs.PeerCertificates) == 0 {
+		return errors.New("the server showed no certificate")
+	}
+	leaf := cs.PeerCertificates[0]
+	inter := x509.NewCertPool()
+	for _, c := range cs.PeerCertificates[1:] {
+		inter.AddCert(c)
+	}
+	_, verr := leaf.Verify(x509.VerifyOptions{Roots: ftpsRootCAs, Intermediates: inter, DNSName: spec.Host})
+	if verr == nil {
+		return nil
+	}
+	sum := sha256.Sum256(leaf.Raw)
+	fp := colonHex(sum[:])
+	pinned := pinnedFTPSCert(key)
+	switch {
+	case fp == pinned:
+		*accepted = fp
+		return nil
+	case pinned != "":
+		return &certChanged{Conn: conn, Host: spec.Host, Fingerprint: fp, File: ftpsCertsFile()}
+	case trust != "" && fp == trust:
+		*accepted = fp
+		return nil
+	}
+	cu := &certUntrusted{Conn: conn, Host: spec.Host, Reason: certReason(verr), Fingerprint: fp,
+		Subject: leaf.Subject.CommonName, Issuer: leaf.Issuer.CommonName, Expires: leaf.NotAfter}
+	if cu.Subject == "" && len(leaf.DNSNames) > 0 {
+		cu.Subject = leaf.DNSNames[0]
+	}
+	return cu
 }
 
 func certReason(err error) string {

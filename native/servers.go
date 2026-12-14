@@ -188,14 +188,26 @@ func (g *Game) serverStep(err error, pw string, then func(home string)) bool {
 	var hu *hostUnknown
 	var hc *hostChanged
 	var cu *certUntrusted
+	var cc *certChanged
 	switch {
 	case errors.As(err, &cu):
-		body := "Helical could not check the certificate of " + cu.Host + ": " + cu.Reason + ".\n\n" +
-			"FTPS is only as safe as that check: without it, someone between you and the server could read your password and files. So Helical does not connect."
-		if cu.Fingerprint != "" {
-			body += "\n\nThe server showed a certificate for “" + cu.Subject + "”, issued by “" + cu.Issuer + "”, SHA-256 fingerprint:\n" + cu.Fingerprint
+		fp := cu.Fingerprint
+		who := "“" + cu.Subject + "”"
+		if cu.Issuer == cu.Subject || cu.Issuer == "" {
+			who += ", signed by itself"
+		} else {
+			who += ", issued by “" + cu.Issuer + "”"
 		}
-		g.modal = &modalState{title: "Not connected: " + cu.Host + "’s certificate", ok: "OK", danger: true, body: body, fn: func() {}}
+		g.modal = &modalState{title: "New certificate: " + cu.Host, ok: "Trust and connect", danger: true,
+			body: "The certificate of " + cu.Host + " cannot be checked the usual way: " + cu.Reason + ". Home servers and NAS boxes often have one like this.\n\n" +
+				"It is for " + who + ", valid until " + cu.Expires.Format("2 Jan 2006") + ". Its SHA-256 fingerprint is:\n\n" + fp +
+				"\n\nTo be sure it is really that server, compare it with the fingerprint the server's settings show for its certificate.\n\nOnce trusted it is remembered, and a server that later shows a different certificate is refused.",
+			fn: func() { g.toast("Connecting to " + cu.Host + "…"); g.connect(cu.Conn, pw, fp, then) }}
+	case errors.As(err, &cc):
+		g.modal = &modalState{title: "Not connected: " + cc.Host + "’s certificate has changed", ok: "OK", danger: true,
+			body: "The server's certificate is not the one you trusted. Someone may be pretending to be it, or it was given a new certificate.\n\nIt now shows " + cc.Fingerprint +
+				"\n\nIf you know it has a new certificate, remove its line from " + cc.File + ", then connect again.",
+			fn: func() {}}
 	case errors.As(err, &ln):
 		who := serverWho(ln.Conn, ln.User, ln.Host, ln.Port)
 		np := &namePrompt{kind: "password", title: "Log in to " + ln.Host, label: "Password", okText: "Log in",

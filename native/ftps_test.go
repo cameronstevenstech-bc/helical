@@ -98,20 +98,58 @@ func ftpsTestServer(t *testing.T) (conn, root string) {
 	return "ftps://anonymous@localhost:" + port, root
 }
 
-func TestFTPSUntrustedCertificateIsRefused(t *testing.T) {
+func TestFTPSSelfSignedTrustedOnFirstUse(t *testing.T) {
 	conn, _ := ftpsTestServer(t)
-	ftpsRootCAs = x509.NewCertPool() // trusts nothing
+	ftpsRootCAs = x509.NewCertPool() // trusts no authority: the test server's certificate is "self-signed"
+	defer remoteDisconnectAll()
 	err := remoteConnect(conn, "", "")
 	var cu *certUntrusted
-	if !errors.As(err, &cu) || cu.Fingerprint == "" || !strings.Contains(cu.Reason, "self-signed") {
+	if !errors.As(err, &cu) || len(cu.Fingerprint) != 95 || !strings.Contains(cu.Reason, "self-signed") || cu.Subject != "localhost" {
 		t.Fatalf("want certUntrusted, got %v", err)
 	}
 	if remoteConnected(conn) {
-		t.Fatal("must not be connected")
+		t.Fatal("must not be connected before the person trusts it")
+	}
+	if err := remoteConnect(conn, "", "AA:BB"); !errors.As(err, &cu) {
+		t.Fatalf("a different fingerprint must not be accepted, got %v", err)
+	}
+	if err := remoteConnect(conn, "", cu.Fingerprint); err != nil {
+		t.Fatalf("trusted: %v", err)
+	}
+	// data connections pass the same check: list and read a file
+	if _, _, _, err := remoteList(conn+"/", false, 0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := remoteFetch(conn + "/readme.txt"); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(ftpsCertsFile())
+	if err != nil || !strings.Contains(string(b), "localhost:") || !strings.Contains(string(b), cu.Fingerprint) {
+		t.Fatalf("not remembered: %q %v", b, err)
+	}
+	remoteDisconnectAll()
+	if err := remoteConnect(conn, "", ""); err != nil {
+		t.Fatalf("remembered certificate: %v", err)
+	}
+	remoteDisconnectAll()
+	// a different certificate for the same server is refused, trusted or not
+	key := strings.TrimPrefix(conn, "ftps://anonymous@")
+	if err := pinFTPSCert(key, "00:11:22"); err != nil {
+		t.Fatal(err)
+	}
+	var cc *certChanged
+	if err := remoteConnect(conn, "", ""); !errors.As(err, &cc) || cc.Fingerprint != cu.Fingerprint {
+		t.Fatalf("want certChanged, got %v", err)
+	}
+	if err := remoteConnect(conn, "", cu.Fingerprint); !errors.As(err, &cc) {
+		t.Fatalf("a changed certificate must not be accepted by trusting it again, got %v", err)
+	}
+	if b, _ := os.ReadFile(ftpsCertsFile()); strings.Count(string(b), "\n") != 1 {
+		t.Fatalf("one line per server: %q", b)
 	}
 }
 
-func TestFTPSWrongNameIsRefused(t *testing.T) {
+func TestFTPSWrongNameNeedsTrust(t *testing.T) {
 	conn, _ := ftpsTestServer(t)
 	conn = strings.Replace(conn, "localhost", "127.0.0.2", 1) // the certificate is for localhost and 127.0.0.1
 	err := remoteConnect(conn, "", "")
