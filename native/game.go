@@ -779,10 +779,13 @@ func (g *Game) input(now time.Time) {
 		}
 	}
 	if _, wy := ebiten.Wheel(); wy != 0 {
-		if overDrawer {
+		// The drawer and the panel take the wheel only when they have something to scroll (a long document, a tall
+		// panel); over a picture or a short page the wheel turns the helix, as it does everywhere else.
+		panelMax := math.Max(0, g.panelH-g.panelViewH(ph))
+		if overDrawer && g.pv.maxScr > 0 {
 			g.pv.scroll = clamp(g.pv.scroll-wy*48*g.sc, 0, g.pv.maxScr)
-		} else if overPanel {
-			g.panelScroll = clamp(g.panelScroll-wy*40*g.sc, 0, math.Max(0, g.panelH-g.panelViewH(ph)))
+		} else if overPanel && !overDrawer && panelMax > 0 {
+			g.panelScroll = clamp(g.panelScroll-wy*40*g.sc, 0, panelMax)
 		} else {
 			from := g.sel()
 			g.target = clamp(g.target-clamp(wy*1.25*g.wheel.gain(wy*100, now), -4, 4), 0, math.Max(0, float64(len(g.view)-1)))
