@@ -187,16 +187,26 @@ The native window is drawn entirely by the graphics library, and I found no read
 - Each checksum has a **Copy** button (no Shift-click or right-click needed).
 - There is no operating-system reduced-motion signal here; use **Settings** (gear at the bottom left, or **,**) for reduced motion, a brighter-text contrast option and interface size (100–200%).
 
-## Servers (SFTP)
+## Servers (SFTP and FTPS)
 
-The **Servers** button (next to ~) connects to another computer over SFTP, the file part of SSH: a Raspberry Pi, a Linux machine, a NAS or a web host with SSH. Its folders then open on the helix like any other, with the server first in the path bar.
+The **Servers** button (or **Ctrl+S**) (next to ~) connects to another computer over SFTP, the file part of SSH: a Raspberry Pi, a Linux machine, a NAS or a web host with SSH. Its folders then open on the helix like any other, with the server first in the path bar.
 
-- **The Servers menu** lists the servers you are connected to, the hosts in your `~/.ssh/config` and servers used before (with Disconnect and Forget), then **Connect to a server…**, where you type `name`, `user@name` or `user@name:port`. You can also start the program on a server folder: `helical-native -path sftp://pi@raspberrypi.local/home/pi`.
+- **The Servers menu** lists the servers you are connected to, the hosts in your `~/.ssh/config` and servers used before (with Disconnect and Forget), then **Connect to an SFTP server…**, where you type `name`, `user@name` or `user@name:port`. You can also start the program on a server folder: `helical-native -path sftp://pi@raspberrypi.local/home/pi`.
 - **Password:** your SSH keys and a running ssh-agent are tried first (agent on Linux and macOS). If the server wants a password it is asked for, kept in memory until you quit or Disconnect, and never saved. The typing shows as dots.
 - **Fingerprint:** the first time, Helical shows the server's fingerprint (the same one `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` shows on the server) and asks. Only the **Trust and connect** button accepts it; Enter there means Cancel. Trusted servers are remembered in Helical's own `known_hosts`; servers already in `~/.ssh/known_hosts` are recognised without asking. A server whose fingerprint has changed is refused.
 - **Works on a server:** browse, preview, Open (a temporary copy is fetched first), Copy and Paste both ways and between servers, Rename (F2), New folder, New file, Delete (asks first). Uploads are written to a hidden temporary name, size-checked, then renamed into place; nothing is overwritten. A dropped connection is reopened once by itself.
 - **Not on a server yet** (greyed, or a message says so): Move (Cut + Paste), Send to Zip, Flatten, playlists, folder sizes, Show in folder.
 - **Raspberry Pi:** SSH is off by default on Raspberry Pi OS (`sudo raspi-config`, Interface Options, SSH). If `raspberrypi.local` is not found, use the Pi's IP address (`hostname -I` on the Pi).
+
+### FTPS (from 1.1.0-beta.3)
+
+FTPS is FTP with encryption (TLS), offered by many NAS boxes, web hosts and public file servers. Plain, unencrypted FTP is not supported.
+
+- **Connect to an FTPS server…** takes `user@name` or `user@name:port`, then asks for the password (memory only, as for SFTP). **Connect to an FTPS server, anonymously…** takes `name` or `name:port` and logs in as `anonymous` with no password, for public servers that allow it. You can also type `ftps://…` in either box, or start on one: `helical-native -path ftps://anonymous@ftp.example.org/pub`. A server with no user in its name is logged into anonymously, as in `ftp://` web links.
+- **Encryption:** port 990 uses implicit TLS; any other port (21 is the usual) uses explicit TLS (`AUTH TLS`), with the file transfers encrypted too. TLS 1.2 is used (see `ftps.go` for why).
+- **The certificate is always checked**, against the authorities your system trusts and the server's name. If it fails (self-signed, expired, made out for another name), Helical does not connect and shows why, with the certificate's SHA-256 fingerprint. There is no way round this in the program yet.
+- **Works the same as SFTP:** browse, preview, Open, Copy and Paste both ways and between servers, Rename, New folder, New file, Delete. Uploads go to a hidden temporary name, are size-checked, then renamed into place. FTP cannot make links, and where the server cannot set file dates (no `MFMT`), copies get the server's date.
+- **Hidden files:** servers that only offer the older `LIST` command (vsftpd, for one) may leave out names starting with a dot, so those don't appear or get copied from such a server.
 
 ## Settings
 

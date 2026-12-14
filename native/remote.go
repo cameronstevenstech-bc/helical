@@ -1,6 +1,8 @@
 package main
 
-// Folders on a server, over SFTP (1.1). Both builds share this file.
+// Folders on a server, over SFTP (1.1) and, in the native build, FTPS (1.1.0-beta.3, ftps.go). This copy has
+// moved on from the browser build's (frozen at 1.0): every server operation goes through the rfs interface, which
+// SFTP and FTPS both provide.
 //
 // A server path looks like sftp://name/home/me/Music. "name" is a Host from ~/.ssh/config, or user@host[:port]
 // typed by the person. The path after it is the path on the server (always with forward slashes).
@@ -36,6 +38,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/pkg/sftp"
@@ -46,14 +49,28 @@ import (
 
 const remotePrefix = "sftp://"
 
-func isRemote(p string) bool { return strings.HasPrefix(p, remotePrefix) }
+// ftpsPrefix marks a server reached by FTPS (ftps.go). Its connection names keep the prefix ("ftps://user@host"),
+// so an SFTP and an FTPS connection to the same machine never share a name, and the protocol shows in the path bar.
+const ftpsPrefix = "ftps://"
 
-// splitRemote turns sftp://name/a/b into ("name", "/a/b"). The bare server is its root folder "/".
+func isRemote(p string) bool {
+	return strings.HasPrefix(p, remotePrefix) || strings.HasPrefix(p, ftpsPrefix)
+}
+
+// isFTPSConn says whether a connection name is an FTPS one.
+func isFTPSConn(conn string) bool { return strings.HasPrefix(conn, ftpsPrefix) }
+
+// splitRemote turns sftp://name/a/b into ("name", "/a/b") and ftps://name/a/b into ("ftps://name", "/a/b").
+// The bare server is its root folder "/".
 func splitRemote(p string) (conn, rp string, ok bool) {
 	if !isRemote(p) || strings.ContainsRune(p, 0) {
 		return "", "", false
 	}
-	rest := p[len(remotePrefix):]
+	pre := remotePrefix
+	if strings.HasPrefix(p, ftpsPrefix) {
+		pre = ftpsPrefix
+	}
+	rest := p[len(pre):]
 	if i := strings.IndexByte(rest, '/'); i >= 0 {
 		conn, rp = rest[:i], rest[i:]
 	} else {
@@ -62,16 +79,23 @@ func splitRemote(p string) (conn, rp string, ok bool) {
 	if conn == "" || len(conn) > 300 || strings.ContainsAny(conn, " \t\r\n\\?#/") {
 		return "", "", false
 	}
+	if pre == ftpsPrefix {
+		conn = ftpsPrefix + conn
+	}
 	return conn, path.Clean(rp), true
 }
 
 // remoteJoin is the inverse of splitRemote.
 func remoteJoin(conn, rp string) string {
+	pre := remotePrefix
+	if isFTPSConn(conn) {
+		pre = ""
+	}
 	rp = path.Clean("/" + rp)
 	if rp == "/" {
-		return remotePrefix + conn + "/"
+		return pre + conn + "/"
 	}
-	return remotePrefix + conn + rp
+	return pre + conn + rp
 }
 
 // remoteName is the last part of a server path ("name" for its root).
@@ -257,6 +281,9 @@ func localUser() string {
 
 // resolveSpec works out user, host and port for a connection name.
 func resolveSpec(conn string) (hostSpec, error) {
+	if isFTPSConn(conn) {
+		return ftpsSpec(conn)
+	}
 	s := hostSpec{Conn: conn, Port: 22}
 	rest := conn
 	if i := strings.LastIndexByte(rest, '@'); i >= 0 {
@@ -501,10 +528,39 @@ type rconn struct {
 	spec hostSpec
 	pw   string // kept in memory for this run only, to reconnect after a drop
 	cli  *ssh.Client
-	sc   *sftp.Client
+	sc   rfs // the server's files: SFTP (sftpRFS) or FTPS (ftpsRFS)
+	ping func() error
 	home string
 	dead chan struct{}
 }
+
+// rfs is what Helical needs from a server's files. SFTP and FTPS both provide it.
+type rfs interface {
+	Lstat(p string) (fs.FileInfo, error)
+	Stat(p string) (fs.FileInfo, error)
+	ReadDir(p string) ([]fs.FileInfo, error)
+	Open(p string) (io.ReadCloser, error)
+	CreateExcl(p string) (io.WriteCloser, error)
+	Mkdir(p string) error
+	Remove(p string) error
+	RemoveDirectory(p string) error
+	Rename(a, b string) error
+	ReadLink(p string) (string, error)
+	Symlink(target, p string) error
+	Chtimes(p string, t time.Time) error
+	Getwd() (string, error)
+	Close() error
+}
+
+// sftpRFS is an SFTP session as an rfs.
+type sftpRFS struct{ *sftp.Client }
+
+func (s sftpRFS) ReadDir(p string) ([]fs.FileInfo, error) { return s.Client.ReadDir(p) }
+func (s sftpRFS) Open(p string) (io.ReadCloser, error)    { return s.Client.Open(p) }
+func (s sftpRFS) CreateExcl(p string) (io.WriteCloser, error) {
+	return s.Client.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_EXCL)
+}
+func (s sftpRFS) Chtimes(p string, t time.Time) error { return s.Client.Chtimes(p, t, t) }
 
 var remotes = struct {
 	sync.Mutex
@@ -552,6 +608,9 @@ func authMethods(spec hostSpec, pw string) ([]ssh.AuthMethod, func()) {
 // remoteConnect opens (or reopens) the connection called conn. pw may be empty: keys and the ssh agent are tried
 // first. trust is a fingerprint the person has just accepted.
 func remoteConnect(conn, pw, trust string) error {
+	if isFTPSConn(conn) {
+		return ftpsConnect(conn, pw, trust)
+	}
 	spec, err := resolveSpec(conn)
 	if err != nil {
 		return err
@@ -610,9 +669,18 @@ func remoteConnect(conn, pw, trust string) error {
 	if err != nil || !strings.HasPrefix(home, "/") {
 		home = "/"
 	}
-	rc := &rconn{spec: spec, pw: pw, cli: cli, sc: sc, home: home, dead: make(chan struct{})}
+	rc := &rconn{spec: spec, pw: pw, cli: cli, sc: sftpRFS{sc}, home: home, dead: make(chan struct{})}
+	rc.ping = func() error {
+		_, _, err := cli.SendRequest("keepalive@openssh.com", true, nil)
+		return err
+	}
 	go func() { _ = cli.Wait(); close(rc.dead) }()
 	go rc.keepAlive()
+	return addConn(conn, rc, old)
+}
+
+// addConn records a new connection (unless another one was made meanwhile) and closes the one it replaces.
+func addConn(conn string, rc, old *rconn) error {
 	remotes.Lock()
 	if prev := remotes.m[conn]; prev != nil && prev != old {
 		remotes.Unlock()
@@ -636,8 +704,8 @@ func (rc *rconn) keepAlive() {
 		case <-rc.dead:
 			return
 		case <-t.C:
-			if _, _, err := rc.cli.SendRequest("keepalive@openssh.com", true, nil); err != nil {
-				rc.cli.Close()
+			if err := rc.ping(); err != nil {
+				rc.close()
 				return
 			}
 		}
@@ -659,6 +727,21 @@ func (rc *rconn) close() {
 	}
 	if rc.cli != nil {
 		rc.cli.Close()
+	}
+	if rc.cli == nil { // FTPS: nothing else says the connection is gone
+		rc.markDead()
+	}
+}
+
+var deadMu sync.Mutex
+
+func (rc *rconn) markDead() {
+	deadMu.Lock()
+	defer deadMu.Unlock()
+	select {
+	case <-rc.dead:
+	default:
+		close(rc.dead)
 	}
 }
 
@@ -696,7 +779,8 @@ func connLost(err error) bool {
 	if err == nil {
 		return false
 	}
-	if errors.Is(err, sftp.ErrSSHFxConnectionLost) || errors.Is(err, io.EOF) || errors.Is(err, net.ErrClosed) {
+	if errors.Is(err, sftp.ErrSSHFxConnectionLost) || errors.Is(err, io.EOF) || errors.Is(err, net.ErrClosed) ||
+		errors.Is(err, syscall.ECONNRESET) || errors.Is(err, syscall.EPIPE) || ftpsLost(err) {
 		return true
 	}
 	m := err.Error()
@@ -809,7 +893,11 @@ func recentServers() []string {
 	var out []string
 	for _, l := range strings.Split(string(b), "\n") {
 		if l = strings.TrimSpace(l); l != "" {
-			if _, _, ok := splitRemote(remotePrefix + l); ok {
+			full := remotePrefix + l
+			if isFTPSConn(l) {
+				full = l
+			}
+			if _, _, ok := splitRemote(full); ok {
 				out = append(out, l)
 			}
 		}
@@ -932,6 +1020,9 @@ func remoteFriendly(err error) error {
 		case sftp.ErrSSHFxPermissionDenied:
 			return fs.ErrPermission
 		}
+	}
+	if fe := ftpsFriendly(err); fe != nil {
+		return fe
 	}
 	if errors.Is(err, os.ErrNotExist) {
 		return fs.ErrNotExist
@@ -1158,7 +1249,7 @@ func remoteDir(p string) (*rconn, string, string, error) {
 	return rc, conn, rp, nil
 }
 
-func remoteExists(sc *sftp.Client, rp string) bool { _, err := sc.Lstat(rp); return err == nil }
+func remoteExists(sc rfs, rp string) bool { _, err := sc.Lstat(rp); return err == nil }
 
 func remoteMakeDir(parent, name string) (string, error) {
 	rc, conn, rp, err := remoteDir(parent)
@@ -1188,7 +1279,7 @@ func remoteMakeFile(parent, name string) (string, error) {
 	if remoteExists(rc.sc, full) {
 		return "", errors.New("“" + name + "” already exists here")
 	}
-	f, err := rc.sc.OpenFile(full, os.O_WRONLY|os.O_CREATE|os.O_EXCL)
+	f, err := rc.sc.CreateExcl(full)
 	if err != nil {
 		if errors.Is(remoteFriendly(err), fs.ErrPermission) {
 			return "", errors.New("you do not have permission to add a file here")
@@ -1272,30 +1363,41 @@ func remotePreviewDelete(ctx context.Context, p string, pv *delPreview, n *int) 
 		pv.Bytes += fi.Size()
 		return
 	}
-	w := rc.sc.Walk(rp) // Walk uses Lstat: links are counted, not followed
-	for w.Step() {
+	// Folders are read one by one, links counted and never followed.
+	var walk func(dir string, fi fs.FileInfo) bool
+	walk = func(dir string, fi fs.FileInfo) bool {
 		if ctx.Err() != nil {
-			return
-		}
-		if w.Err() != nil {
-			continue
+			return false
 		}
 		if *n++; *n > delPreviewCap {
 			pv.Capped = true
-			return
+			return false
 		}
-		st := w.Stat()
-		if st.IsDir() {
-			pv.Dirs++
-		} else {
+		if !fi.IsDir() {
 			pv.Files++
-			pv.Bytes += st.Size()
+			pv.Bytes += fi.Size()
+			return true
 		}
+		pv.Dirs++
+		kids, err := rc.sc.ReadDir(dir)
+		if err != nil {
+			return true
+		}
+		for _, k := range kids {
+			if k.Name() == "." || k.Name() == ".." {
+				continue
+			}
+			if !walk(path.Join(dir, k.Name()), k) {
+				return false
+			}
+		}
+		return true
 	}
+	walk(rp, fi)
 }
 
 // remoteRemoveAll deletes rp and everything below it. Links are removed, never followed.
-func remoteRemoveAll(ctx context.Context, sc *sftp.Client, rp string) error {
+func remoteRemoveAll(ctx context.Context, sc rfs, rp string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -1376,7 +1478,7 @@ func (localFS) CreateExcl(p string) (io.WriteCloser, error) {
 	return os.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 }
 
-type sftpFS struct{ sc *sftp.Client }
+type sftpFS struct{ sc rfs } // a server (SFTP or FTPS) as one side of a copy
 
 func (s sftpFS) Lstat(p string) (fs.FileInfo, error) {
 	fi, err := s.sc.Lstat(p)
@@ -1402,9 +1504,9 @@ func (s sftpFS) Mkdir(p string) error                { return remoteFriendly(s.s
 func (s sftpFS) Symlink(t, p string) error           { return s.sc.Symlink(t, p) }
 func (s sftpFS) Rename(a, b string) error            { return s.sc.Rename(a, b) }
 func (s sftpFS) Remove(p string) error               { return s.sc.Remove(p) }
-func (s sftpFS) Chtimes(p string, t time.Time) error { return s.sc.Chtimes(p, t, t) }
+func (s sftpFS) Chtimes(p string, t time.Time) error { return s.sc.Chtimes(p, t) }
 func (s sftpFS) CreateExcl(p string) (io.WriteCloser, error) {
-	f, err := s.sc.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_EXCL)
+	f, err := s.sc.CreateExcl(p)
 	return f, remoteFriendly(err)
 }
 

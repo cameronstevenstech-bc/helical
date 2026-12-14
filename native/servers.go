@@ -1,6 +1,7 @@
 package main
 
-// Servers (SFTP) in the native build: the Servers button's menu, connecting, the password and fingerprint steps.
+// Servers (SFTP and FTPS) in the native build: the Servers button's menu, connecting, the password and fingerprint
+// steps, and the refusal of an FTPS server whose certificate cannot be checked.
 // The connection itself, server paths and every file operation on a server live in remote.go, which both builds
 // share. A password is kept in memory only; a new server's fingerprint must be accepted with the button (Enter alone
 // does not trust a server); a changed fingerprint is refused.
@@ -30,10 +31,7 @@ func (g *Game) openServers(x, y float64, viaKey bool) {
 	list := serverList()
 	for _, s := range list {
 		s := s
-		who := s.User + "@" + s.Host
-		if s.Port != 22 {
-			who += ":" + strconv.Itoa(s.Port)
-		}
+		who := serverWho(s.Conn, s.User, s.Host, s.Port)
 		state := "used before"
 		switch {
 		case s.Connected:
@@ -42,13 +40,13 @@ func (g *Game) openServers(x, y float64, viaKey bool) {
 			state = "from ~/.ssh/config"
 		}
 		label := s.Conn + "  ·  " + state
-		if who != s.Conn {
+		if who != strings.TrimPrefix(s.Conn, ftpsPrefix) {
 			label = s.Conn + "  ·  " + who + "  ·  " + state
 		}
 		if s.Connected {
 			rows = append(rows, ctxItem{label: label, fn: func() { g.navigate(s.Path, "", false) }})
 		} else {
-			rows = append(rows, ctxItem{label: label, fn: func() { g.connectTo(s.Conn) }})
+			rows = append(rows, ctxItem{label: label, fn: func() { g.connectTo(s.Conn, "sftp") }})
 		}
 	}
 	var extra []ctxItem
@@ -67,8 +65,10 @@ func (g *Game) openServers(x, y float64, viaKey bool) {
 	if len(rows) > 0 {
 		rows = append(rows, ctxItem{sep: true})
 	}
-	rows = append(rows, ctxItem{label: "Connect to a server…", fn: g.startConnect})
-	m := &ctxMenu{x: x, y: y, head: "Servers (SFTP)", items: rows, focus: -1}
+	rows = append(rows, ctxItem{label: "Connect to an SFTP server…", fn: func() { g.startConnect("sftp") }},
+		ctxItem{label: "Connect to an FTPS server…", fn: func() { g.startConnect("ftps") }},
+		ctxItem{label: "Connect to an FTPS server, anonymously…", fn: func() { g.startConnect("ftps-anon") }})
+	m := &ctxMenu{x: x, y: y, head: "Servers (SFTP, FTPS)", items: rows, focus: -1}
 	if viaKey {
 		m.focus = m.step(-1, 1)
 	}
@@ -77,21 +77,81 @@ func (g *Game) openServers(x, y float64, viaKey bool) {
 	ebiten.ScheduleFrame()
 }
 
-// startConnect asks for a server to connect to.
-func (g *Game) startConnect() {
-	g.np = &namePrompt{kind: "connect", title: "Connect to a server", label: "Server", okText: "Connect",
-		whereLead: "SFTP", parent: "name, user@name or user@name:port",
+// startConnect asks for a server to connect to. proto is "sftp", "ftps" (with an account) or "ftps-anon".
+func (g *Game) startConnect(proto string) {
+	np := &namePrompt{kind: "connect", title: "Connect to an SFTP server", label: "Server", okText: "Connect",
+		whereLead: "SFTP", parent: "name, user@name or user@name:port", conn: proto,
 		note: "SFTP is the file part of SSH: a Raspberry Pi, a Linux machine, most web hosts.", focus: fName}
+	switch proto {
+	case "ftps":
+		np.title, np.whereLead, np.parent = "Connect to an FTPS server", "FTPS", "user@name or user@name:port"
+		np.note = "FTP with encryption. The server's certificate is always checked."
+	case "ftps-anon":
+		np.title, np.whereLead, np.parent = "Connect to an FTPS server, anonymously", "FTPS", "name or name:port"
+		np.note = "For public servers: no account, no password. Still encrypted."
+	}
+	g.np = np
+}
+
+// connectHint is what to type, for each kind of connection.
+func connectHint(proto string) string {
+	switch proto {
+	case "ftps":
+		return "Type the server as user@name or user@name:port."
+	case "ftps-anon":
+		return "Type the server as name or name:port."
+	}
+	return "Type a server as name, user@name or user@name:port."
+}
+
+// serverConn turns what was typed into a connection name ("" and a hint if it is not one). A typed sftp:// or
+// ftps:// decides the protocol, whichever box it was typed in.
+func serverConn(typed, proto string) (string, string) {
+	t := strings.TrimSpace(typed)
+	switch {
+	case strings.HasPrefix(t, ftpsPrefix):
+		t, proto = strings.TrimPrefix(t, ftpsPrefix), "ftps"
+		if !strings.Contains(strings.SplitN(t, "/", 2)[0], "@") {
+			proto = "ftps-anon"
+		}
+	case strings.HasPrefix(t, remotePrefix):
+		t, proto = strings.TrimPrefix(t, remotePrefix), "sftp"
+	}
+	if i := strings.IndexByte(t, '/'); i >= 0 {
+		t = t[:i]
+	}
+	full, conn := remotePrefix+t, t
+	switch proto {
+	case "ftps":
+		if u, _, ok := strings.Cut(t, "@"); !ok || u == "" {
+			return "", "Type user@name. No account? Use the anonymous choice."
+		}
+		conn = ftpsPrefix + t
+		full = conn
+	case "ftps-anon":
+		if i := strings.LastIndexByte(t, '@'); i >= 0 {
+			t = t[i+1:] // a name typed before @ is not used: anonymous is the account
+		}
+		conn = ftpsPrefix + anonymousUser + "@" + t
+		full = conn
+	}
+	if t == "" {
+		return "", connectHint(proto)
+	}
+	if c, rp, ok := splitRemote(full); !ok || c != conn || rp != "/" {
+		return "", connectHint(proto)
+	}
+	if _, err := resolveSpec(conn); err != nil {
+		return "", connectHint(proto)
+	}
+	return conn, ""
 }
 
 // connectTo connects (asking for what is needed) and opens the server's home folder.
-func (g *Game) connectTo(conn string) {
-	conn = strings.TrimSpace(strings.TrimPrefix(conn, remotePrefix))
-	if i := strings.IndexByte(conn, '/'); i >= 0 {
-		conn = conn[:i]
-	}
-	if c, rp, ok := splitRemote(remotePrefix + conn); !ok || c != conn || rp != "/" {
-		g.toast("Type a server as name, user@name or user@name:port")
+func (g *Game) connectTo(typed, proto string) {
+	conn, hint := serverConn(typed, proto)
+	if conn == "" {
+		g.toast(hint)
 		return
 	}
 	g.toast("Connecting to " + conn + "…")
@@ -127,12 +187,17 @@ func (g *Game) serverStep(err error, pw string, then func(home string)) bool {
 	var ln *loginNeeded
 	var hu *hostUnknown
 	var hc *hostChanged
+	var cu *certUntrusted
 	switch {
-	case errors.As(err, &ln):
-		who := ln.User + "@" + ln.Host
-		if ln.Port != 22 {
-			who += ":" + strconv.Itoa(ln.Port)
+	case errors.As(err, &cu):
+		body := "Helical could not check the certificate of " + cu.Host + ": " + cu.Reason + ".\n\n" +
+			"FTPS is only as safe as that check: without it, someone between you and the server could read your password and files. So Helical does not connect."
+		if cu.Fingerprint != "" {
+			body += "\n\nThe server showed a certificate for “" + cu.Subject + "”, issued by “" + cu.Issuer + "”, SHA-256 fingerprint:\n" + cu.Fingerprint
 		}
+		g.modal = &modalState{title: "Not connected: " + cu.Host + "’s certificate", ok: "OK", danger: true, body: body, fn: func() {}}
+	case errors.As(err, &ln):
+		who := serverWho(ln.Conn, ln.User, ln.Host, ln.Port)
 		np := &namePrompt{kind: "password", title: "Log in to " + ln.Host, label: "Password", okText: "Log in",
 			whereLead: "As", parent: who, mask: true, conn: ln.Conn, then: then,
 			note: "Kept in memory until you quit or disconnect. Never saved.", focus: fName}
@@ -159,6 +224,18 @@ func (g *Game) serverStep(err error, pw string, then func(home string)) bool {
 	return true
 }
 
+// serverWho is user@host, with the port when it is not the protocol's usual one (22 for SFTP, 21 for FTPS).
+func serverWho(conn, user, host string, port int) string {
+	who, def := user+"@"+host, 22
+	if isFTPSConn(conn) {
+		def = 21
+	}
+	if port != def {
+		who += ":" + strconv.Itoa(port)
+	}
+	return who
+}
+
 // keyKind turns an SSH key type into the word used in the server's key file name.
 func keyKind(t string) string {
 	switch {
@@ -176,7 +253,7 @@ func keyKind(t string) string {
 func (g *Game) disconnect(conn string) {
 	remoteDisconnect(conn)
 	g.toast("Disconnected from " + conn + ". Its password is forgotten.")
-	if g.list != nil && strings.HasPrefix(g.list.Path, remotePrefix+conn+"/") {
+	if g.list != nil && strings.HasPrefix(g.list.Path, remoteJoin(conn, "/")) {
 		g.home()
 	}
 }

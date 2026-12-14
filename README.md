@@ -93,7 +93,7 @@ Archive files open like folders: click one, press Enter, or use its **Browse** b
 - Members whose names try to climb out of the archive (`../x`) are not listed. Decompression bombs are limited by the size caps above and a scan limit for compressed tar files (2 GB read, 20 s).
 - Very large compressed tar files (`.tar.gz`) have to be read through once to list them, so they can take a few seconds to open.
 
-## Servers (SFTP)
+## Servers (SFTP, FTPS)
 
 In the **native build** from 1.1.0-beta.1 (see `native/README.md`); the browser build had a preview of it in 1.1.0-alpha.2, which is not released. **Servers** (next to the ~ button) connects to another computer over SFTP, the file part of SSH: a Raspberry Pi, a Linux machine, a NAS or a web host that offers SSH. Its folders then open on the helix like any other, with `sftp://name/path` in the path bar.
 
@@ -103,6 +103,7 @@ In the **native build** from 1.1.0-beta.1 (see `native/README.md`); the browser 
 - **What works on a server:** browse, preview, Open (a temporary copy is fetched first), Copy and Paste in both directions and between servers, Rename (F2), New folder, New file, and Delete (asks first, removes links rather than what they point to). Uploads are written to a hidden temporary name, checked for size and only then renamed into place; nothing is overwritten.
 - **Not on a server yet:** Move (Cut + Paste), Send to Zip, Flatten, playlists, folder sizes and Show in folder. Copy, then Delete the originals, does what Move would.
 - **Raspberry Pi:** SSH is off by default on Raspberry Pi OS (turn it on with `sudo raspi-config`, Interface Options, SSH). A `.local` name relies on your network's mDNS; on Linux Helical asks the system resolver (`getent`) when Go's own lookup cannot find it. If the name still is not found, use the Pi's IP address (`hostname -I` on the Pi).
+- **FTPS** (native build, from 1.1.0-beta.3): FTP with encryption, with an account or anonymously, for NAS boxes, web hosts and public file servers. The server's certificate is always checked; one that fails the check is refused. Plain FTP is not supported. Details in `native/README.md`.
 
 ## Installers
 

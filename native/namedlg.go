@@ -205,11 +205,15 @@ func (g *Game) npSubmit() {
 	switch np.kind {
 	case "connect":
 		if strings.TrimSpace(np.text) == "" || strings.ContainsAny(strings.TrimSpace(np.text), " \t") {
-			np.err, np.focus = "Type a server as name, user@name or user@name:port.", fName
+			np.err, np.focus = connectHint(np.conn), fName
+			return
+		}
+		if _, hint := serverConn(np.text, np.conn); hint != "" {
+			np.err, np.focus = hint, fName
 			return
 		}
 		g.np = nil
-		g.connectTo(np.text)
+		g.connectTo(np.text, np.conn)
 		return
 	case "password":
 		if np.text == "" {
