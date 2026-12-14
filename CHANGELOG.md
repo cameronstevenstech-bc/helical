@@ -4,6 +4,8 @@ All notable changes, newest first. The same list is kept in `ROADMAP.md` under "
 
 ## 1.1.0-beta.3 (development)
 
+- **Helical takes the keyboard when used** (native build, Linux): turning the wheel over Helical, or clicking it, while another window has the keyboard asks the window manager to make Helical the active window, so the next keys reach it. It uses the standard freedesktop request a taskbar uses (`_NET_ACTIVE_WINDOW`, over X11, which is how Ebitengine's window runs on Linux, also on Wayland desktops through XWayland). The window manager has the last word: if it says no, nothing changes. Tested with Openbox; not yet with KDE's KWin. Windows and macOS already give the keyboard to a clicked window.
+
 - **The wheel turns the helix over a picture** (native build): the preview drawer and the details panel take the wheel only when they have something to scroll (a long document, a tall panel). Over a picture or a short page, the wheel turns the helix as it does everywhere else.
 
 - **Test builds keep their own settings** (native build): a build whose version has `-dev.` in it saves the window place, the folder last open and preview on or off in `native-state-dev.json`, so trying a test build no longer changes how the installed Helical opens. Saved servers and accepted host keys are still shared.

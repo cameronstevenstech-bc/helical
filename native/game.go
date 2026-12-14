@@ -121,6 +121,7 @@ type Game struct {
 	wheel                    wheelState
 	snapPending              bool
 	panelScroll, panelH      float64
+	focusAsked               time.Time // last time the keyboard was asked for (focus.go)
 
 	regions, nextRegions []region
 	m3u                  m3uView
@@ -542,6 +543,7 @@ func (g *Game) Update() error {
 	// CursorPosition is already in the same (scaled) units that Layout returns, so it must not be scaled again
 	g.mx, g.my = float64(cx), float64(cy)
 	dbg.update(g)
+	g.focusOnUse(now)
 	g.drain()
 	g.input(now)
 	g.audSync(now)
