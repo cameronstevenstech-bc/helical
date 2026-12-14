@@ -87,6 +87,12 @@ func (g *Game) imgSync(e *entry, now time.Time) {
 				return
 			}
 			defer f.Close()
+			if cfg, _, err := image.DecodeConfig(f); err != nil || cfg.Width*cfg.Height > maxImagePixels {
+				return
+			}
+			if _, err := f.Seek(0, 0); err != nil {
+				return
+			}
 			if im, _, err := image.Decode(f); err == nil {
 				out = shrinkImage(im, 4096)
 			}

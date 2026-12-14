@@ -143,7 +143,7 @@ Wanted eventually; the value is still being weighed, so nothing here is committe
 | Feature | Notes |
 |---------|-------|
 | **ePub preview** | An ePub is a zip of XHTML, so the standard library can read it. Title, author and cover in the details panel; chapter text in the preview drawer as plain text (no dependency). Browser build could show chapters in a sandboxed frame. A preview, not a full reader: heavily styled or fixed-layout books get a basic view. Whether it earns its place is the open question. |
-| **Wider image formats** | TIFF (easy, extended library). Camera RAW (CR2, NEF, ARW, DNG) by extracting the embedded JPEG preview. HEIC/HEIF only if a dependency is justified: no pure-Go decoder exists, and it would break the stdlib-only browser build. JPEG XL skipped until Go support matures. |
+| **Wider image formats** | TIFF: done in 1.1.0-beta.3 (native, `golang.org/x/image/tiff`, no new dependency; JPEG-in-TIFF not read). Camera RAW (CR2, NEF, ARW, DNG) by extracting the embedded JPEG preview. HEIC/HEIF only if a dependency is justified: no pure-Go decoder exists, and it would break the stdlib-only browser build. JPEG XL skipped until Go support matures. |
 
 ## After that, if it proves useful
 

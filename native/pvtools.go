@@ -44,8 +44,9 @@ const (
 	maxPDFText    = 3_000_000
 )
 
-// imgExts are the image formats the native app can decode (Go standard library, plus BMP from golang.org/x/image and our own ICO reader).
-var imgExts = map[string]bool{"png": true, "jpg": true, "jpeg": true, "gif": true, "bmp": true, "ico": true}
+// imgExts are the image formats the native app can decode (Go standard library, plus BMP and TIFF from
+// golang.org/x/image and our own ICO reader).
+var imgExts = map[string]bool{"png": true, "jpg": true, "jpeg": true, "gif": true, "bmp": true, "ico": true, "tif": true, "tiff": true}
 
 // thumbExts are files previewed by the picture saved inside them (Thumbnails/thumbnail.png, a small image of the
 // first page): OpenDocument drawings, charts and images and their templates, and the OpenOffice.org 1.x drawings.
@@ -59,8 +60,14 @@ func pictureFailMsg(path string) string {
 	if thumbExts[extOf(path)] {
 		return "This drawing has no saved preview picture."
 	}
+	if e := extOf(path); e == "tif" || e == "tiff" {
+		return "This TIFF cannot be previewed." // too large, or JPEG inside: see native/README.md
+	}
 	return "This image cannot be previewed."
 }
+
+// maxImagePixels keeps a small file that unpacks to a huge picture (a big scan, say) from using gigabytes.
+const maxImagePixels = 120_000_000
 
 // isPicture says whether a file is previewed as a picture: an image, or a file with a saved thumbnail.
 func isPicture(e *entry) bool { return e != nil && !e.Dir && (imgExts[e.Ext] || thumbExts[e.Ext]) }

@@ -9,7 +9,8 @@ import (
 	"image/png"
 	"io"
 
-	_ "golang.org/x/image/bmp" // Windows bitmaps (.bmp)
+	_ "golang.org/x/image/bmp"  // Windows bitmaps (.bmp)
+	_ "golang.org/x/image/tiff" // TIFF (.tif, .tiff): uncompressed, LZW, Deflate, PackBits, CCITT fax; the first page
 )
 
 // Windows icons (.ico). A file holds several sizes; the largest, best-quality one is shown. Each entry is either a

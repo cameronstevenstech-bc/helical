@@ -6,9 +6,11 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"strings"
 	"testing"
 
 	"golang.org/x/image/bmp"
+	"golang.org/x/image/tiff"
 )
 
 func mkICO(w, h, bpp int, payload []byte) []byte {
@@ -122,5 +124,33 @@ func TestBMPDecodes(t *testing.T) {
 	r, g, b, _ := im.At(2, 1).RGBA()
 	if r>>8 != 200 || g>>8 != 100 || b>>8 != 50 {
 		t.Errorf("pixel = %d %d %d", r>>8, g>>8, b>>8)
+	}
+}
+
+func TestTIFFDecodes(t *testing.T) {
+	if !imgExts["tif"] || !imgExts["tiff"] || !isPicture(&entry{Ext: "tiff"}) {
+		t.Fatal("TIFF is not treated as a picture")
+	}
+	src := image.NewNRGBA(image.Rect(0, 0, 3, 2))
+	src.SetNRGBA(2, 1, color.NRGBA{200, 100, 50, 255})
+	for _, comp := range []tiff.CompressionType{tiff.Uncompressed, tiff.Deflate} {
+		var b bytes.Buffer
+		if err := tiff.Encode(&b, src, &tiff.Options{Compression: comp}); err != nil {
+			t.Fatal(err)
+		}
+		cfg, format, err := image.DecodeConfig(bytes.NewReader(b.Bytes()))
+		if err != nil || format != "tiff" || cfg.Width != 3 || cfg.Height != 2 {
+			t.Fatalf("config %v %s %v", cfg, format, err)
+		}
+		im, _, err := image.Decode(bytes.NewReader(b.Bytes()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r, g, bl, _ := im.At(2, 1).RGBA(); r>>8 != 200 || g>>8 != 100 || bl>>8 != 50 {
+			t.Fatalf("pixel %d %d %d", r>>8, g>>8, bl>>8)
+		}
+	}
+	if m := pictureFailMsg("/x/scan.TIF"); !strings.Contains(m, "TIFF") {
+		t.Fatalf("message %q", m)
 	}
 }
