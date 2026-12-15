@@ -930,8 +930,10 @@ func rememberServer(conn string) {
 	}
 }
 
-// forgetServer removes a name from the recent list.
+// forgetServer removes a name from the recent list, and drops its connection if one is still held (a connection
+// that has died stays listed until then, so forgetting it would otherwise seem to do nothing).
 func forgetServer(conn string) {
+	remoteDisconnect(conn)
 	list := recentServers()
 	recentMu.Lock()
 	defer recentMu.Unlock()

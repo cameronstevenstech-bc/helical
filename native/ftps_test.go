@@ -353,3 +353,31 @@ func TestFTPSImplicitOn990(t *testing.T) {
 		t.Fatalf("%q", b)
 	}
 }
+
+func TestForgetServerAfterTheConnectionDied(t *testing.T) {
+	conn, _ := ftpsTestServer(t)
+	defer remoteDisconnectAll()
+	if err := remoteConnect(conn, "", ""); err != nil {
+		t.Fatal(err)
+	}
+	rememberServer(conn)
+	remotes.Lock()
+	rc := remotes.m[conn]
+	remotes.Unlock()
+	rc.kill() // the server went away
+	listed := func() bool {
+		for _, s := range serverList() {
+			if s.Conn == conn {
+				return true
+			}
+		}
+		return false
+	}
+	if !listed() {
+		t.Fatal("should be listed before Forget")
+	}
+	forgetServer(conn)
+	if listed() {
+		t.Fatal("still listed after Forget")
+	}
+}

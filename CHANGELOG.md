@@ -4,6 +4,8 @@ All notable changes, newest first. The same list is kept in `ROADMAP.md` under "
 
 ## 1.1.0-beta.3 (development)
 
+- **Fix: Forget a server now always works** (native build; Cameron, 15 Dec): a server whose connection had died (dropped, or refused after logging in) stayed in the Servers menu after Forget, because the dead connection was still held. Forget now drops the connection too.
+
 - **Paste in the name, server and password boxes** (native build; Cameron, 15 Dec): Ctrl+V (Cmd+V on a Mac) or Shift+Insert pastes the first line of the clipboard; around a server name, spaces are trimmed. On Linux it reads the clipboard over X11 itself, so no clipboard program needs installing (Helical's window is an X11 one, through XWayland on Wayland desktops, which share their clipboard with it); `wl-paste`, `xclip` or `xsel` are used only if that fails. macOS uses `pbpaste`, Windows PowerShell's `Get-Clipboard`.
 - **`-debug` logs the FTPS conversation**: with `-debug FILE`, connecting to an FTPS server writes the commands and the server's answers to the log, with the password left out (at most 3,000 lines), so a server that refuses Helical can be diagnosed from the log.
 
