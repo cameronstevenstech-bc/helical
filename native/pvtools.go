@@ -231,7 +231,8 @@ func copyToClipboard(text string) error {
 	}
 }
 
-// pasteFromClipboard reads text from the system clipboard with the platform's own tool (the same ones Copy uses).
+// pasteFromClipboard reads text from the system clipboard: on Linux over X11 directly (clipboard_linux.go), with
+// the clipboard programs as a fallback; elsewhere with the platform's own tool.
 func pasteFromClipboard() (string, error) {
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
@@ -240,7 +241,12 @@ func pasteFromClipboard() (string, error) {
 	case "darwin":
 		cmd = exec.Command("pbpaste")
 	default:
-		switch {
+		if t, err := x11Paste(); err == nil {
+			return strings.TrimRight(t, "\r\n"), nil
+		} else if err.Error() == "the clipboard is empty" || err.Error() == "the clipboard holds no text" {
+			return "", errors.New("the clipboard holds no text")
+		}
+		switch { // no X11 answer: try the clipboard programs, if any are installed
 		case os.Getenv("WAYLAND_DISPLAY") != "" && haveTool("wl-paste"):
 			cmd = exec.Command("wl-paste", "--no-newline", "--type", "text/plain")
 		case haveTool("xclip"):
