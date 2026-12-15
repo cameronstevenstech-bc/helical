@@ -71,6 +71,32 @@ func (np *namePrompt) insert(r rune) {
 	np.text, np.cur = string(rs), np.cur+1
 }
 
+// paste types text from the clipboard: its first line, without control characters, up to the length limit.
+func (np *namePrompt) paste(t string) {
+	if i := strings.IndexAny(t, "\r\n"); i >= 0 {
+		t = t[:i]
+	}
+	if np.kind == "connect" {
+		t = strings.TrimSpace(t) // a copied server name often has a space or newline at an end
+	}
+	for _, r := range t {
+		if r < 32 || r == 127 || !unicode.IsPrint(r) {
+			continue
+		}
+		if len([]rune(np.text)) >= 300 && !np.fresh {
+			break
+		}
+		np.insert(r)
+	}
+}
+
+// pasteKey is Ctrl+V (Cmd+V on a Mac) or Shift+Insert.
+func pasteKey() bool {
+	mod := ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)
+	return (mod && inpututil.IsKeyJustPressed(ebiten.KeyV)) ||
+		(ebiten.IsKeyPressed(ebiten.KeyShift) && inpututil.IsKeyJustPressed(ebiten.KeyInsert))
+}
+
 // del removes the selected part, or the character before the cursor (back) or at it (forward).
 func (np *namePrompt) del(back bool) {
 	rs := []rune(np.text)
@@ -326,6 +352,13 @@ func (g *Game) npInput() {
 				np.moveTo(np.selEnd())
 			} else {
 				np.moveTo(np.cur + 1)
+			}
+		case pasteKey():
+			if t, err := pasteFromClipboard(); err != nil {
+				np.err = "Could not paste: " + err.Error()
+			} else {
+				np.paste(t)
+				np.err = ""
 			}
 		case inpututil.IsKeyJustPressed(ebiten.KeyHome):
 			np.moveTo(0)

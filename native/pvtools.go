@@ -231,6 +231,46 @@ func copyToClipboard(text string) error {
 	}
 }
 
+// pasteFromClipboard reads text from the system clipboard with the platform's own tool (the same ones Copy uses).
+func pasteFromClipboard() (string, error) {
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "windows":
+		cmd = exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", "Get-Clipboard -Raw")
+	case "darwin":
+		cmd = exec.Command("pbpaste")
+	default:
+		switch {
+		case os.Getenv("WAYLAND_DISPLAY") != "" && haveTool("wl-paste"):
+			cmd = exec.Command("wl-paste", "--no-newline", "--type", "text/plain")
+		case haveTool("xclip"):
+			cmd = exec.Command("xclip", "-selection", "clipboard", "-out")
+		case haveTool("xsel"):
+			cmd = exec.Command("xsel", "--clipboard", "--output")
+		case haveTool("wl-paste"):
+			cmd = exec.Command("wl-paste", "--no-newline", "--type", "text/plain")
+		default:
+			return "", errors.New("no clipboard tool found (install xclip, xsel or wl-clipboard)")
+		}
+	}
+	hideWindow(cmd)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	c := exec.CommandContext(ctx, cmd.Path, cmd.Args[1:]...)
+	c.SysProcAttr = cmd.SysProcAttr
+	out, err := c.Output()
+	if err != nil && len(out) == 0 {
+		if ctx.Err() != nil {
+			return "", errors.New("the clipboard did not answer")
+		}
+		return "", errors.New("the clipboard is empty or holds no text")
+	}
+	if len(out) > 4096 {
+		out = out[:4096]
+	}
+	return string(bytes.TrimRight(out, "\r\n")), nil
+}
+
 // textOfBlocks flattens a document to plain text (tables are tab-separated).
 func textOfBlocks(bs []block, out *[]string) {
 	counters := []int{}

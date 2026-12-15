@@ -16,6 +16,7 @@ package main
 // one folder on a server to another on the same server therefore works.
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
@@ -173,8 +174,14 @@ func ftpsConnect(conn, pw, trust string) error {
 		},
 	}
 	login := &ftpsLogin{spec: spec, pw: pw, addr: net.JoinHostPort(host, strconv.Itoa(spec.Port)), tlsc: tlsc}
+	if dbg != nil {
+		login.debug = &ftpDebug{} // with -debug: the conversation with the server, the password left out
+		dbg.printf("ftps: connecting to %s as %s (port %d, %s TLS)", login.addr, spec.User, spec.Port,
+			map[bool]string{true: "implicit", false: "explicit"}[spec.Port == 990])
+	}
 	c, err := login.dial()
 	if err != nil {
+		dbg.printf("ftps: connect failed: %v", err)
 		return ftpsConnectErr(conn, spec, pw, err)
 	}
 	if accepted != "" && accepted == trust {
@@ -704,4 +711,40 @@ func (f *ftpsRFS) Chtimes(p string, t time.Time) error {
 		_ = f.c.SetTime(p, t)
 	}
 	return nil
+}
+
+// ftpDebug writes the FTP conversation to the -debug log, a line at a time, with the password replaced and at most
+// ftpDebugMax lines in all (a big listing would otherwise fill it).
+type ftpDebug struct {
+	mu  sync.Mutex
+	buf []byte
+}
+
+const ftpDebugMax = 3000
+
+var ftpDebugLines int
+
+func (d *ftpDebug) Write(b []byte) (int, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.buf = append(d.buf, b...)
+	for {
+		i := bytes.IndexByte(d.buf, '\n')
+		if i < 0 {
+			if len(d.buf) > 4096 { // not text (or no line ends): drop it
+				d.buf = d.buf[:0]
+			}
+			return len(b), nil
+		}
+		line := strings.TrimRight(string(d.buf[:i]), "\r")
+		d.buf = d.buf[i+1:]
+		if strings.HasPrefix(strings.ToUpper(line), "PASS ") {
+			line = "PASS (left out)"
+		}
+		if ftpDebugLines++; ftpDebugLines <= ftpDebugMax {
+			dbg.printf("ftp: %s", line)
+		} else if ftpDebugLines == ftpDebugMax+1 {
+			dbg.printf("ftp: (no more lines logged)")
+		}
+	}
 }

@@ -97,3 +97,16 @@ func TestNameEditing(t *testing.T) {
 		t.Fatalf("got %q fresh=%v", r.text, r.fresh)
 	}
 }
+
+func TestNamePromptPaste(t *testing.T) {
+	np := &namePrompt{kind: "connect", focus: fName}
+	np.paste("  ftps.cs.brown.edu \n second line")
+	if np.text != "ftps.cs.brown.edu" || np.cur != len("ftps.cs.brown.edu") {
+		t.Fatalf("%q %d", np.text, np.cur)
+	}
+	pw := &namePrompt{kind: "password", focus: fName}
+	pw.paste(" pass\tword ") // a password keeps its spaces; control characters are dropped
+	if pw.text != " password " {
+		t.Fatalf("%q", pw.text)
+	}
+}
