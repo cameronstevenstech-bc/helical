@@ -44,6 +44,7 @@ type statsMsg struct {
 
 type modalState struct {
 	title, body, ok string
+	cancel          string // the other button; "" means Cancel
 	fn              func()
 	danger          bool // permanent action: Enter does not confirm it, only the button does
 }

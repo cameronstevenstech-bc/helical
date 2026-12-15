@@ -48,6 +48,7 @@ type namePrompt struct {
 	conn                          string   // password: the server
 	then                          func(home string)
 	hist                          []string // connect: this box's history, newest first (connhistory.go)
+	histOpen                      bool     // the drop-down is open
 	histPos                       int      // 0: what was typed; n: the n-th match of histBase
 	histBase                      string   // what was typed before ↑/↓
 	histRects                     [][4]float64
@@ -78,18 +79,51 @@ func (np *namePrompt) insert(r rune) {
 
 const histRowH = 24 // the height of a history row, before scaling
 
-// histShown is the part of the matching history shown under the field (at most 5 rows, keeping the one chosen
-// with ↑/↓ in view) and the index of its first row. Nothing is shown when the only match is what is typed.
+const histRows = 6 // rows shown at once in the drop-down
+
+// histShown is the part of the matching history in the open drop-down (at most histRows, keeping the one chosen
+// with ↑/↓ in view) and the index of its first row.
 func (np *namePrompt) histShown() ([]string, int) {
-	if np.kind != "connect" {
+	if np.kind != "connect" || !np.histOpen {
 		return nil, 0
 	}
 	m := np.histMatches()
-	if len(m) == 0 || (len(m) == 1 && m[0] == np.text) {
-		return nil, 0
+	from := max(0, np.histPos-histRows)
+	return m[from:min(len(m), from+histRows)], from
+}
+
+// drawHistory draws the open drop-down under the server field, over the rest of the dialog.
+func (g *Game) drawHistory(dst *ebiten.Image, np *namePrompt) {
+	rows, from := np.histShown()
+	if !np.histOpen {
+		return
 	}
-	from := max(0, np.histPos-5)
-	return m[from:min(len(m), from+5)], from
+	u := g.sc
+	fx, fy, fw, fh := np.nameRect[0], np.nameRect[1], np.nameRect[2], np.nameRect[3]
+	y := fy + fh + 2*u
+	n := max(len(rows), 1)
+	h := float64(n)*histRowH*u + 8*u
+	fillRRect(dst, fx, y, fw, h, 6*u, colAccent)
+	fillRRect(dst, fx+u, y+u, fw-2*u, h-2*u, 5*u, hex("#0d2a57"))
+	g.addRegion(fx, y, fw, h, func() {}) // clicks between rows do not fall through
+	if len(rows) == 0 {
+		drawText(dst, "No earlier server matches", fx+12*u, y+4*u+histRowH*u/2, 12.5*u, colMute, false, alignLeft)
+		return
+	}
+	np.histRects = np.histRects[:0]
+	for i, t := range rows {
+		ry := y + 4*u + float64(i)*histRowH*u
+		on := from+i+1 == np.histPos
+		if on {
+			fillRRect(dst, fx+4*u, ry, fw-8*u, histRowH*u, 4*u, withA(colAccent, 0.55))
+		} else if g.mx >= fx && g.mx <= fx+fw && g.my >= ry && g.my < ry+histRowH*u {
+			fillRRect(dst, fx+4*u, ry, fw-8*u, histRowH*u, 4*u, withA(colAccent, 0.25))
+		}
+		drawText(dst, ellipsize(t, fw-24*u, 13*u, false), fx+12*u, ry+histRowH*u/2, 13*u, colFg, false, alignLeft)
+		t := t
+		g.addRegion(fx, ry, fw, histRowH*u, func() { np.histPick(t) })
+		np.histRects = append(np.histRects, [4]float64{fx, ry, fw, histRowH * u})
+	}
 }
 
 // histMatches is the history that fits what was typed.
@@ -120,10 +154,10 @@ func (np *namePrompt) histStep(d int) {
 	np.cur, np.fresh, np.err = len([]rune(np.text)), false, ""
 }
 
-// histPick takes an entry from the list under the field.
+// histPick takes an entry from the drop-down and closes it.
 func (np *namePrompt) histPick(t string) {
 	np.text, np.cur, np.fresh, np.histPos, np.err = t, len([]rune(t)), false, 0, ""
-	np.focus = fName
+	np.focus, np.histOpen = fName, false
 }
 
 // histForget removes the entry chosen with ↑/↓ from the history (Shift+Delete, as in web browsers).
@@ -402,6 +436,10 @@ func (g *Game) npInput() {
 	if np.focus == fName {
 		switch {
 		case np.kind == "connect" && rep(ebiten.KeyArrowDown):
+			if !np.histOpen && len(np.hist) > 0 { // the first ↓ opens the drop-down
+				np.histOpen = true
+				break
+			}
 			np.histStep(1)
 		case np.kind == "connect" && rep(ebiten.KeyArrowUp):
 			np.histStep(-1)
@@ -445,6 +483,12 @@ func (g *Game) npInput() {
 	}
 	shift := ebiten.IsKeyPressed(ebiten.KeyShift)
 	switch {
+	case inpututil.IsKeyJustPressed(ebiten.KeyEscape) && np.histOpen:
+		np.histOpen = false // Escape closes the drop-down first, then the dialog
+		if np.histPos > 0 {
+			np.text, np.histPos = np.histBase, 0
+			np.cur = len([]rune(np.text))
+		}
 	case inpututil.IsKeyJustPressed(ebiten.KeyEscape):
 		g.np = nil
 	case inpututil.IsKeyJustPressed(ebiten.KeyTab):
@@ -509,10 +553,6 @@ func (g *Game) drawNamePrompt(dst *ebiten.Image) {
 	if np.err != "" {
 		bh += 22 * u
 	}
-	histShow, histFrom := np.histShown()
-	if len(histShow) > 0 {
-		bh += float64(len(histShow))*histRowH*u + 8*u
-	}
 	x, y := (float64(g.W)-bw)/2, max((float64(g.H)-bh)/2, 8*u)
 	fillRRect(dst, x, y, bw, bh, 10*u, colAccent)
 	fillRRect(dst, x+u, y+u, bw-2*u, bh-2*u, 9*u, hex("#0a2147"))
@@ -534,24 +574,18 @@ func (g *Game) drawNamePrompt(dst *ebiten.Image) {
 		drawText(dst, "."+np.fixedExt, fx+fw-10*u, cy+fh/2, 14*u, colMute, true, alignRight)
 	}
 	cy += fh + 14*u
-	if len(histShow) > 0 { // the history under the field: click to take one, ↑/↓ to walk it
-		cy -= 8 * u
-		np.histRects = np.histRects[:0]
-		for i, t := range histShow {
-			ry := cy + float64(i)*histRowH*u
-			on := histFrom+i+1 == np.histPos
-			hover := g.mx >= fx && g.mx <= fx+fw && g.my >= ry && g.my < ry+histRowH*u
-			if on {
-				fillRRect(dst, fx, ry+u, fw, histRowH*u-2*u, 5*u, withA(colAccent, 0.55))
-			} else if hover {
-				fillRRect(dst, fx, ry+u, fw, histRowH*u-2*u, 5*u, withA(colAccent, 0.25))
-			}
-			drawText(dst, ellipsize(t, fw-20*u, 13*u, false), fx+10*u, ry+histRowH*u/2, 13*u, colFg, false, alignLeft)
-			t := t
-			g.addRegion(fx, ry, fw, histRowH*u, func() { np.histPick(t) })
-			np.histRects = append(np.histRects, [4]float64{fx, ry, fw, histRowH * u})
+	if np.kind == "connect" && len(np.hist) > 0 { // ▾ opens the history (drawn last, over the dialog)
+		bx := fx + fw - 30*u
+		hover := g.mx >= bx && g.mx <= fx+fw && g.my >= cy-fh-14*u && g.my <= cy-14*u
+		col := colMute
+		if hover || np.histOpen {
+			col = colFg
 		}
-		cy += float64(len(histShow))*histRowH*u + 16*u
+		mx, my := bx+15*u, cy-14*u-fh/2 // a small ▾
+		fillPoly(dst, [][2]float64{{mx - 5*u, my - 2.5*u}, {mx + 5*u, my - 2.5*u}, {mx, my + 3.5*u}}, col)
+		g.addRegion(bx, cy-fh-14*u, 30*u, fh, func() {
+			np.histOpen, np.focus = !np.histOpen, fName
+		})
 	}
 	if np.hasType() {
 		drawText(dst, "File type", fx, cy, 12.5*u, colMute, false, alignLeft)
@@ -618,6 +652,7 @@ func (g *Game) drawNamePrompt(dst *ebiten.Image) {
 		okw, cnw := 120*u, 90*u
 		g.dlgBtn(dst, x+bw-20*u-okw, by, okw, 32*u, np.okText, true, np.focus == fOK, g.npSubmit)
 		g.dlgBtn(dst, x+bw-20*u-okw-10*u-cnw, by, cnw, 32*u, "Cancel", false, np.focus == fCancel, func() { g.np = nil })
+		g.drawHistory(dst, np)
 		return
 	}
 	// date checkbox

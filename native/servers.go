@@ -55,7 +55,7 @@ func (g *Game) openServers(x, y float64, viaKey bool) {
 		if s.Connected {
 			extra = append(extra, ctxItem{label: "Disconnect " + s.Conn, fn: func() { g.disconnect(s.Conn) }})
 		} else if !s.Config {
-			extra = append(extra, ctxItem{label: "Forget " + s.Conn, fn: func() { forgetServer(s.Conn); g.toast("Forgot " + s.Conn) }})
+			extra = append(extra, ctxItem{label: "Forget " + s.Conn, fn: func() { g.askForget(s.Conn) }})
 		}
 	}
 	if len(extra) > 0 {
@@ -272,4 +272,12 @@ func (g *Game) disconnect(conn string) {
 	if g.list != nil && strings.HasPrefix(g.list.Path, remoteJoin(conn, "/")) {
 		g.home()
 	}
+}
+
+// askForget asks before forgetting a server (Cameron, 15 Dec): it leaves the Servers menu and the Connect boxes'
+// history. Enter alone means No.
+func (g *Game) askForget(conn string) {
+	g.modal = &modalState{title: "Forget this server?", ok: "Yes", cancel: "No", danger: true,
+		body: conn + "\n\nIt will no longer be listed in the Servers menu or offered in the Connect boxes. Nothing on the server changes, and you can connect to it again any time.",
+		fn:   func() { forgetServer(conn); g.toast("Forgot " + conn) }}
 }

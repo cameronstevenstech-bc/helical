@@ -368,7 +368,11 @@ func (g *Game) drawModal(dst *ebiten.Image) {
 	okw += 28 * u
 	fn := m.fn
 	g.btn(dst, x+bw-20*u-okw, by, okw, 32*u, m.ok, false, true, false, func() { g.modal = nil; fn() })
-	g.btn(dst, x+bw-20*u-okw-10*u-90*u, by, 90*u, 32*u, "Cancel", false, false, false, func() { g.modal = nil })
+	cancel := m.cancel
+	if cancel == "" {
+		cancel = "Cancel"
+	}
+	g.btn(dst, x+bw-20*u-okw-10*u-90*u, by, 90*u, 32*u, cancel, false, false, false, func() { g.modal = nil })
 }
 
 func splitLines(s string) []string {
