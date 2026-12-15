@@ -198,6 +198,8 @@ The **Servers** button (or **Ctrl+S**) (next to ~) connects to another computer 
 - **Not on a server yet** (greyed, or a message says so): Move (Cut + Paste), Send to Zip, Flatten, playlists, folder sizes, Show in folder.
 - **Raspberry Pi:** SSH is off by default on Raspberry Pi OS (`sudo raspi-config`, Interface Options, SSH). If `raspberrypi.local` is not found, use the Pi's IP address (`hostname -I` on the Pi).
 
+**History (from 1.1.0-beta.3):** each Connect box lists the servers you used before under the field. Typing filters the list, a click takes one, ↑ and ↓ walk through it and Shift+Delete removes the one chosen. Only servers that answered are kept (not mistyped names), the last 50, without passwords; Forget in the Servers menu removes one too.
+
 ### FTPS (from 1.1.0-beta.3)
 
 FTPS is FTP with encryption (TLS), offered by many NAS boxes, web hosts and public file servers. Plain, unencrypted FTP is not supported.

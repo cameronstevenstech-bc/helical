@@ -934,6 +934,7 @@ func rememberServer(conn string) {
 // that has died stays listed until then, so forgetting it would otherwise seem to do nothing).
 func forgetServer(conn string) {
 	remoteDisconnect(conn)
+	historyRemove(conn)
 	list := recentServers()
 	recentMu.Lock()
 	defer recentMu.Unlock()

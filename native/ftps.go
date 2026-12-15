@@ -256,14 +256,14 @@ func ftpsConnectErr(conn string, spec hostSpec, pw string, err error) error {
 			}
 			return ln
 		case te.Code == ftp.StatusNotLoggedIn || te.Code == ftp.StatusInvalidCredentials:
-			return fmt.Errorf("%s does not allow anonymous login", spec.Host)
+			return &serverSaid{spec.Host + " does not allow anonymous login"}
 		case te.Code >= 500 && te.Code < 600 && te.Code != ftp.StatusNotLoggedIn:
 			if strings.Contains(strings.ToUpper(te.Msg), "AUTH") || te.Code == ftp.StatusNotImplemented ||
 				te.Code == ftp.StatusBadCommand || te.Code == ftp.StatusNotImplementedParameter {
-				return fmt.Errorf("%s does not offer FTPS (FTP with encryption), so Helical will not connect: %s", spec.Host, te.Msg)
+				return &serverSaid{spec.Host + " does not offer FTPS (FTP with encryption), so Helical will not connect: " + te.Msg}
 			}
 		}
-		return fmt.Errorf("could not connect to %s: %s", spec.Host, te.Msg)
+		return &serverSaid{"could not connect to " + spec.Host + ": " + te.Msg}
 	}
 	return fmt.Errorf("could not connect to %s: %v", spec.Host, err)
 }

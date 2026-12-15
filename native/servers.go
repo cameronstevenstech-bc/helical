@@ -81,7 +81,8 @@ func (g *Game) openServers(x, y float64, viaKey bool) {
 func (g *Game) startConnect(proto string) {
 	np := &namePrompt{kind: "connect", title: "Connect to an SFTP server", label: "Server", okText: "Connect",
 		whereLead: "SFTP", parent: "name, user@name or user@name:port", conn: proto,
-		note: "SFTP is the file part of SSH: a Raspberry Pi, a Linux machine, most web hosts.", focus: fName}
+		note: "SFTP is the file part of SSH: a Raspberry Pi, a Linux machine, most web hosts.", focus: fName,
+		hist: historyFor(proto)}
 	switch proto {
 	case "ftps":
 		np.title, np.whereLead, np.parent = "Connect to an FTPS server", "FTPS", "user@name or user@name:port"
@@ -169,6 +170,9 @@ func (g *Game) connect(conn, pw, trust string, then func(home string)) {
 		}
 		g.onUI(func() {
 			g.connecting = false
+			if err == nil || serverAnswered(conn, err) {
+				historyAdd(conn)
+			}
 			if err == nil {
 				g.toast("Connected to " + conn)
 				then(home)

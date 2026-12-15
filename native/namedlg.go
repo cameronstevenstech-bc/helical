@@ -47,6 +47,10 @@ type namePrompt struct {
 	mask                          bool     // password: show dots, not the text
 	conn                          string   // password: the server
 	then                          func(home string)
+	hist                          []string // connect: this box's history, newest first (connhistory.go)
+	histPos                       int      // 0: what was typed; n: the n-th match of histBase
+	histBase                      string   // what was typed before ↑/↓
+	histRects                     [][4]float64
 	chipRects                     [][4]float64
 	nameRect, otherRect, dateRect [4]float64
 }
@@ -67,8 +71,70 @@ func (np *namePrompt) insert(r rune) {
 		rs, np.cur, np.fresh = rs[np.selEnd():], 0, false
 	}
 	np.cur = min(np.cur, len(rs))
+	np.histPos = 0 // typing starts a new filter
 	rs = append(rs[:np.cur], append([]rune{r}, rs[np.cur:]...)...)
 	np.text, np.cur = string(rs), np.cur+1
+}
+
+const histRowH = 24 // the height of a history row, before scaling
+
+// histShown is the part of the matching history shown under the field (at most 5 rows, keeping the one chosen
+// with ↑/↓ in view) and the index of its first row. Nothing is shown when the only match is what is typed.
+func (np *namePrompt) histShown() ([]string, int) {
+	if np.kind != "connect" {
+		return nil, 0
+	}
+	m := np.histMatches()
+	if len(m) == 0 || (len(m) == 1 && m[0] == np.text) {
+		return nil, 0
+	}
+	from := max(0, np.histPos-5)
+	return m[from:min(len(m), from+5)], from
+}
+
+// histMatches is the history that fits what was typed.
+func (np *namePrompt) histMatches() []string {
+	base := np.text
+	if np.histPos > 0 {
+		base = np.histBase
+	}
+	return historyFilter(np.hist, base)
+}
+
+// histStep moves through the matching history with ↑ (d = -1) and ↓ (d = 1); above the first entry is what was
+// typed.
+func (np *namePrompt) histStep(d int) {
+	m := np.histMatches()
+	if len(m) == 0 {
+		return
+	}
+	if np.histPos == 0 {
+		np.histBase = np.text
+	}
+	np.histPos = max(0, min(np.histPos+d, len(m)))
+	if np.histPos == 0 {
+		np.text = np.histBase
+	} else {
+		np.text = m[np.histPos-1]
+	}
+	np.cur, np.fresh, np.err = len([]rune(np.text)), false, ""
+}
+
+// histPick takes an entry from the list under the field.
+func (np *namePrompt) histPick(t string) {
+	np.text, np.cur, np.fresh, np.histPos, np.err = t, len([]rune(t)), false, 0, ""
+	np.focus = fName
+}
+
+// histForget removes the entry chosen with ↑/↓ from the history (Shift+Delete, as in web browsers).
+func (np *namePrompt) histForget() {
+	if np.histPos == 0 {
+		return
+	}
+	historyRemove(historyConn(np.conn, np.text))
+	np.hist = historyFor(np.conn)
+	np.text, np.histPos = np.histBase, 0
+	np.cur = len([]rune(np.text))
 }
 
 // paste types text from the clipboard: its first line, without control characters, up to the length limit.
@@ -335,11 +401,19 @@ func (g *Game) npInput() {
 	}
 	if np.focus == fName {
 		switch {
+		case np.kind == "connect" && rep(ebiten.KeyArrowDown):
+			np.histStep(1)
+		case np.kind == "connect" && rep(ebiten.KeyArrowUp):
+			np.histStep(-1)
+		case np.kind == "connect" && np.histPos > 0 && ebiten.IsKeyPressed(ebiten.KeyShift) && inpututil.IsKeyJustPressed(ebiten.KeyDelete):
+			np.histForget()
 		case rep(ebiten.KeyBackspace):
 			np.del(true)
+			np.histPos = 0
 			np.err = ""
 		case rep(ebiten.KeyDelete):
 			np.del(false)
+			np.histPos = 0
 			np.err = ""
 		case rep(ebiten.KeyArrowLeft):
 			if np.fresh {
@@ -435,6 +509,10 @@ func (g *Game) drawNamePrompt(dst *ebiten.Image) {
 	if np.err != "" {
 		bh += 22 * u
 	}
+	histShow, histFrom := np.histShown()
+	if len(histShow) > 0 {
+		bh += float64(len(histShow))*histRowH*u + 8*u
+	}
 	x, y := (float64(g.W)-bw)/2, max((float64(g.H)-bh)/2, 8*u)
 	fillRRect(dst, x, y, bw, bh, 10*u, colAccent)
 	fillRRect(dst, x+u, y+u, bw-2*u, bh-2*u, 9*u, hex("#0a2147"))
@@ -456,6 +534,25 @@ func (g *Game) drawNamePrompt(dst *ebiten.Image) {
 		drawText(dst, "."+np.fixedExt, fx+fw-10*u, cy+fh/2, 14*u, colMute, true, alignRight)
 	}
 	cy += fh + 14*u
+	if len(histShow) > 0 { // the history under the field: click to take one, ↑/↓ to walk it
+		cy -= 8 * u
+		np.histRects = np.histRects[:0]
+		for i, t := range histShow {
+			ry := cy + float64(i)*histRowH*u
+			on := histFrom+i+1 == np.histPos
+			hover := g.mx >= fx && g.mx <= fx+fw && g.my >= ry && g.my < ry+histRowH*u
+			if on {
+				fillRRect(dst, fx, ry+u, fw, histRowH*u-2*u, 5*u, withA(colAccent, 0.55))
+			} else if hover {
+				fillRRect(dst, fx, ry+u, fw, histRowH*u-2*u, 5*u, withA(colAccent, 0.25))
+			}
+			drawText(dst, ellipsize(t, fw-20*u, 13*u, false), fx+10*u, ry+histRowH*u/2, 13*u, colFg, false, alignLeft)
+			t := t
+			g.addRegion(fx, ry, fw, histRowH*u, func() { np.histPick(t) })
+			np.histRects = append(np.histRects, [4]float64{fx, ry, fw, histRowH * u})
+		}
+		cy += float64(len(histShow))*histRowH*u + 16*u
+	}
 	if np.hasType() {
 		drawText(dst, "File type", fx, cy, 12.5*u, colMute, false, alignLeft)
 		cy += 8 * u
