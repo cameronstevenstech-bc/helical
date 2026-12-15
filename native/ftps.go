@@ -32,6 +32,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/jlaffaye/ftp"
@@ -95,6 +96,22 @@ func isAnonymous(user string) bool {
 	return strings.EqualFold(user, anonymousUser) || strings.EqualFold(user, "ftp")
 }
 
+// drainConn closes a data connection gently: after its last bytes it says it is done sending, then reads and drops
+// whatever the server still sends (with TLS 1.3, session tickets arrive after the handshake and an upload never
+// reads them) until the server closes, at most two seconds. Closing with unread data would make the system reset
+// the connection, and the server would lose the end of an upload (seen with vsftpd: "426 Failure reading network
+// stream").
+type drainConn struct{ net.Conn }
+
+func (d drainConn) Close() error {
+	if tc, ok := d.Conn.(*net.TCPConn); ok {
+		_ = tc.CloseWrite()
+	}
+	_ = d.Conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+	_, _ = io.Copy(io.Discard, d.Conn)
+	return d.Conn.Close()
+}
+
 // ftpsLogin holds what is needed to open another connection to the same server.
 type ftpsLogin struct {
 	spec  hostSpec
@@ -114,6 +131,29 @@ func (l *ftpsLogin) dial() (*ftp.ServerConn, error) {
 	if l.debug != nil {
 		opts = append(opts, ftp.DialWithDebugOutput(l.debug))
 	}
+	// Helical makes the connections itself: the first is the control connection (plain until AUTH TLS, or TLS
+	// from the start on port 990), every later one a data connection, always TLS, resuming the control's session
+	// (servers such as Rebex and FileZilla Server insist on that) and closed gently (drainConn).
+	var dialed atomic.Int32
+	d := &net.Dialer{Timeout: 15 * time.Second}
+	opts = append(opts, ftp.DialWithDialFunc(func(network, addr string) (net.Conn, error) {
+		raw, err := d.Dial(network, addr)
+		if err != nil {
+			return nil, err
+		}
+		if dialed.Add(1) == 1 {
+			if l.spec.Port == 990 {
+				tc := tls.Client(raw, l.tlsc)
+				if err := tc.Handshake(); err != nil {
+					raw.Close()
+					return nil, err
+				}
+				return tc, nil
+			}
+			return raw, nil
+		}
+		return tls.Client(drainConn{raw}, l.tlsc), nil
+	}))
 	c, err := ftp.Dial(l.addr, opts...)
 	if err != nil {
 		return nil, err
@@ -154,15 +194,9 @@ func ftpsConnect(conn, pw, trust string) error {
 	pinKey := net.JoinHostPort(spec.Host, strconv.Itoa(spec.Port))
 	accepted := "" // the fingerprint that passed, when it passed by being pinned or just trusted
 	tlsc := &tls.Config{
-		ServerName: spec.Host,
-		RootCAs:    ftpsRootCAs,
-		MinVersion: tls.VersionTLS12,
-		// TLS 1.2, not 1.3: with 1.3 the server sends session tickets on each data connection after its handshake.
-		// An upload never reads them, so closing the connection makes the system reset it (unread data) and the
-		// server loses the end of the file (seen with vsftpd: "426 Failure reading network stream" above ~100 KB;
-		// downloads were fine). 1.2 puts tickets inside the handshake. It is still current and safe: Go offers only
-		// forward-secret, authenticated ciphers for it.
-		MaxVersion:         tls.VersionTLS12,
+		ServerName:         spec.Host,
+		RootCAs:            ftpsRootCAs,
+		MinVersion:         tls.VersionTLS12,
 		ClientSessionCache: tls.NewLRUClientSessionCache(16), // data connections resume the control's session
 		// The certificate is checked here rather than by Go's default (InsecureSkipVerify only hands the check to
 		// VerifyConnection, which runs on every connection, the data connections included): first the usual way,
