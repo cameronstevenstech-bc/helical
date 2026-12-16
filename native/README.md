@@ -110,6 +110,16 @@ When a previewable file is selected a small tab appears on the details panel's l
 - **Page | Text:** documents and PDFs have a switch in the preview's header. Text mode shows plain text and adds a **Copy text** button. PDF text needs `pdftotext` (also in poppler); without it the switch is hidden for PDFs. Copying uses the system's own tool: `wl-copy`, `xclip` or `xsel` on Linux (install one), `pbcopy` on macOS, `clip` on Windows.
 - Below 900 px window width the details panel is hidden, but the tab and preview still work from the window's right edge.
 
+## Scripts, code and plain text (from 1.1.0-beta.3)
+
+- **Preview shows them as text, in a monospace font, and never runs anything.** Scripts (`.sh`, `.bash`, `.zsh`, `.fish`, `.py`, `.rb`, `.pl`, `.php`, `.lua`, `.ps1`, `.bat`, `.cmd`, `.js`…), code (`.c`, `.go`, `.rs`, `.java`, `.ts`…) and settings and data files (`.json`, `.yaml`, `.toml`, `.ini`, `.conf`, `.xml`, `.sql`, `.service`, `.desktop`…). Tabs show as four spaces; long lines are cut at the page width.
+- **No extension, or one Helical doesn't know:** the file previews as text when its first 8 KB are text (UTF-8 or UTF-16, no NUL bytes), so `README`, `LICENSE`, `Makefile` and dotfiles work. One that starts with `#!` is treated as a script. Files on a server or inside an archive are judged by extension only.
+- **Open on a script asks first:** **Show as text** (the default; Enter), **Run it…**, or **Cancel**. **Shift+Enter** (Shift+Open) goes straight to "Run it?". Run always asks once more, says it runs with your permissions, and there Enter alone means Cancel.
+- **How a script runs** (Settings → Scripts and text → Run a script): **in a terminal window** (the default: Konsole, GNOME Terminal, xfce4-terminal, kitty, Alacritty, xterm or `$TERMINAL`; it waits for Enter before closing) or **quietly**, with the exit code and the last lines of output shown when it ends. An executable script with a `#!` line runs as itself; otherwise the line's program, or the usual one for the extension (`python3`, `bash`, `ruby`, `pwsh`…). Windows scripts aren't run on Linux, and the other way round. Scripts on a server or inside an archive are never run.
+- **Programs** with no telling extension (a Linux binary marked executable) are refused by Open, as `.exe` is.
+- **Settings → Also show as text:** more extensions to preview as text (`nim, fish, ahk`). They add to the built-in list; they never take anything off it.
+- Windows and macOS running is written but not yet tried on those systems.
+
 ## Spreadsheets and slides
 
 `csv tsv xlsx xlsm ods` and `pptx odp` open in the same preview drawer. Spreadsheets are grids with every visible sheet stacked under its name (not tabs); the first 200 rows and 30 columns of each sheet are shown, with a note when there is more. Column widths follow the content. Dates and number formats are applied; formulas are not recalculated, so the last saved values are shown. Slides are an outline: title, text with bullet levels, tables and speaker notes (pictures, charts and shapes are not drawn). Text mode gives tab-separated cells for **Copy text**. They also work inside archives. Legacy `.xls` and `.ppt` are not supported. Standard library only.

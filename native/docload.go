@@ -24,6 +24,21 @@ var docKinds = map[string]string{
 // loadDoc reads a document into the simple block model. The second result is a user-facing message when it fails.
 func loadDoc(path, ext string) (res *docResp, msg string) {
 	kind, ok := docKinds[ext]
+	script := false
+	if !ok { // scripts, code and other plain text are shown as text (textkinds.go); reading never runs them
+		switch textKindOf(ext) {
+		case "script":
+			kind, ok, script = "txt", true, true
+		case "code":
+			kind, ok = "txt", true
+		default:
+			if rp, err := realFile(path); err == nil {
+				if k := sniffText(rp); k != "" {
+					kind, ok, script = "txt", true, k == "script"
+				}
+			}
+		}
+	}
 	if !ok {
 		return nil, "This file type cannot be previewed."
 	}
@@ -86,6 +101,9 @@ func loadDoc(path, ext string) (res *docResp, msg string) {
 		return nil, err.Error()
 	}
 	res = d.result(baseName(path), kind)
+	if script {
+		res.Notes = append(res.Notes, "A script, shown as text: previewing never runs it. Open asks before running it.")
+	}
 	if ext == "fodg" { // a drawing has pages, not slides
 		for i, bl := range res.Blocks {
 			if bl.K == "h" && len(bl.Runs) == 1 && strings.HasPrefix(bl.Runs[0].T, "Slide ") {

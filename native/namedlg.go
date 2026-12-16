@@ -221,7 +221,10 @@ func (np *namePrompt) moveTo(i int) {
 func (np *namePrompt) hasType() bool { return np.kind == "file" }
 
 // isServer is the connect or password dialog: no file type, no date, no "will be called" line.
-func (np *namePrompt) isServer() bool { return np.kind == "connect" || np.kind == "password" }
+// It also serves the plain one-line boxes, such as Settings → "Also show as text".
+func (np *namePrompt) isServer() bool {
+	return np.kind == "connect" || np.kind == "password" || np.kind == "textexts"
+}
 
 func (np *namePrompt) ext() string {
 	switch {
@@ -329,6 +332,13 @@ func (g *Game) startRename() {
 func (g *Game) npSubmit() {
 	np := g.np
 	switch np.kind {
+	case "textexts":
+		g.np = nil
+		p := g.prefs
+		p.TextExts = np.text
+		g.setPrefs(p)
+		g.pvFailed = map[string]bool{} // files that had no preview may have one now
+		return
 	case "connect":
 		if strings.TrimSpace(np.text) == "" || strings.ContainsAny(strings.TrimSpace(np.text), " \t") {
 			np.err, np.focus = connectHint(np.conn), fName

@@ -44,8 +44,9 @@ type statsMsg struct {
 
 type modalState struct {
 	title, body, ok string
-	cancel          string // the other button; "" means Cancel
-	fn              func()
+	cancel          string // the other button; "" means Cancel, "-" none (a message with OK only)
+	alt             string // a third choice, on the left (scripts: "Run it…"); "" for none
+	fn, altFn       func()
 	danger          bool // permanent action: Enter does not confirm it, only the button does
 }
 
@@ -464,6 +465,16 @@ func (g *Game) openEntry(e *entry) {
 		return
 	}
 	cp := *e
+	if isScriptEntry(&cp) { // Open asks before running a script (scripts.go); Shift+Open asks only "Run it?"
+		g.openScript(&cp, ebiten.IsKeyPressed(ebiten.KeyShift))
+		return
+	}
+	if !g.opt.allowExec && isProgramEntry(&cp) {
+		g.modal = &modalState{title: "Not opened", ok: "Show in folder",
+			body: "“" + cp.Name + "” is a program, so it is not started from here.\n\nShow it in its folder instead?",
+			fn:   func() { g.reveal(&cp) }}
+		return
+	}
 	if err := openPath(cp.Path, false, g.opt.allowExec); err != nil {
 		if err == errBlocked {
 			g.modal = &modalState{title: "Not opened", ok: "Show in folder",
@@ -665,6 +676,10 @@ func (g *Game) panelRect() (x, y, w, h float64, ok bool) {
 }
 
 func (g *Game) input(now time.Time) {
+	if g.np != nil && g.set != nil { // a box opened from Settings ("Also show as text")
+		g.npInput()
+		return
+	}
 	if g.set != nil {
 		g.setInput()
 		return

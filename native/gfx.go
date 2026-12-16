@@ -11,6 +11,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"golang.org/x/image/font/gofont/gobold"
+	"golang.org/x/image/font/gofont/gomono"
 	"golang.org/x/image/font/gofont/goregular"
 )
 
@@ -26,6 +27,8 @@ type measKey struct {
 
 var (
 	srcReg, srcBold *text.GoTextFaceSource
+	srcMono         *text.GoTextFaceSource // Go Mono, for code and plain text in the preview
+	monoFaces       = map[int]*text.GoTextFace{}
 	faces           = map[faceKey]*text.GoTextFace{}
 	measured        = map[measKey][2]float64{}
 	white           *ebiten.Image
@@ -34,6 +37,7 @@ var (
 func init() {
 	srcReg, _ = text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
 	srcBold, _ = text.NewGoTextFaceSource(bytes.NewReader(gobold.TTF))
+	srcMono, _ = text.NewGoTextFaceSource(bytes.NewReader(gomono.TTF))
 	white = ebiten.NewImage(3, 3)
 	white.Fill(color.White)
 }
@@ -50,6 +54,53 @@ func face(size float64, bold bool) *text.GoTextFace {
 	f := &text.GoTextFace{Source: src, Size: float64(k.size) / 10}
 	faces[k] = f
 	return f
+}
+
+func faceMono(size float64) *text.GoTextFace {
+	k := int(math.Round(size * 10))
+	if f, ok := monoFaces[k]; ok {
+		return f
+	}
+	f := &text.GoTextFace{Source: srcMono, Size: float64(k) / 10}
+	monoFaces[k] = f
+	return f
+}
+
+// monoAdvance is the width of one character of Go Mono at size.
+func monoAdvance(size float64) float64 {
+	w, _ := text.Measure("MMMMMMMMMM", faceMono(size), 0)
+	return w / 10
+}
+
+// drawTextMono draws s left-aligned in Go Mono, vertically centred on y.
+func drawTextMono(dst *ebiten.Image, s string, x, y, size float64, c color.Color) {
+	if s == "" {
+		return
+	}
+	op := &text.DrawOptions{}
+	op.GeoM.Translate(x, y-size*0.62)
+	op.ColorScale.ScaleWithColor(c)
+	text.Draw(dst, s, faceMono(size), op)
+}
+
+// wrapMono breaks text into lines of at most maxW for Go Mono at size: tabs become four spaces and long lines are
+// cut at the width (code keeps its spaces, so it is not wrapped at words).
+func wrapMono(s string, maxW, size float64) []string {
+	cols := max(8, int(maxW/monoAdvance(size)))
+	var out []string
+	for _, l := range strings.Split(strings.ReplaceAll(s, "\t", "    "), "\n") {
+		rs := []rune(l)
+		if len(rs) == 0 {
+			out = append(out, "")
+			continue
+		}
+		for len(rs) > cols {
+			out = append(out, string(rs[:cols]))
+			rs = rs[cols:]
+		}
+		out = append(out, string(rs))
+	}
+	return out
 }
 
 func measure(s string, size float64, bold bool) (w, h float64) {

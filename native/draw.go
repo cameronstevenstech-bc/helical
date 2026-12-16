@@ -91,14 +91,14 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	g.drawOpsDrawer(screen)
 	g.drawHelp(screen)
 	g.drawToast(screen)
+	if g.set != nil {
+		g.drawSettings(screen)
+	}
 	if g.modal != nil {
 		g.drawModal(screen)
 	}
-	if g.np != nil {
+	if g.np != nil { // over Settings too: "Also show as text" is edited in a name box
 		g.drawNamePrompt(screen)
-	}
-	if g.set != nil {
-		g.drawSettings(screen)
 	}
 	if g.cm != nil {
 		g.drawCtx(screen)
@@ -372,7 +372,15 @@ func (g *Game) drawModal(dst *ebiten.Image) {
 	if cancel == "" {
 		cancel = "Cancel"
 	}
-	g.btn(dst, x+bw-20*u-okw-10*u-90*u, by, 90*u, 32*u, cancel, false, false, false, func() { g.modal = nil })
+	if cancel != "-" {
+		g.btn(dst, x+bw-20*u-okw-10*u-90*u, by, 90*u, 32*u, cancel, false, false, false, func() { g.modal = nil })
+	}
+	if m.alt != "" {
+		aw, _ := measure(m.alt, 13*u, false)
+		aw += 28 * u
+		altFn := m.altFn
+		g.btn(dst, x+20*u, by, aw, 32*u, m.alt, false, false, false, func() { g.modal = nil; altFn() })
+	}
 }
 
 func splitLines(s string) []string {

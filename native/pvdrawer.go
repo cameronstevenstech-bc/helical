@@ -26,7 +26,7 @@ const maxPVLines = 6000 // the native preview is shortened beyond this many laid
 
 // docLine is one laid-out piece of the page. y is the vertical centre, relative to the top of the page.
 type docLine struct {
-	kind       uint8 // 0 text, 1 filled rect, 2 outlined rect
+	kind       uint8 // 0 text, 1 filled rect, 2 outlined rect, 3 monospace text
 	x, y, w, h float64
 	size       float64
 	text       string
@@ -102,6 +102,9 @@ func previewKindOf(e *entry) string {
 		return "image"
 	}
 	if _, ok := docKinds[e.Ext]; ok {
+		return "doc"
+	}
+	if plainTextFile(e) { // scripts, code, settings files, and text with no extension (textkinds.go)
 		return "doc"
 	}
 	return ""
@@ -591,14 +594,15 @@ func (g *Game) layoutPV(pageW, u float64) {
 			}
 			ls = append(ls, docLine{kind: 1, x: pad, y: top, w: 3 * u, h: y - top, col: colAccent})
 			y += 10 * u
-		case "code":
+		case "code": // code, scripts and plain text, in Go Mono
 			size := 12 * u
-			lines := wrapWords(b.Text, cw-16*u, size, false)
+			lines := wrapMono(b.Text, cw-16*u, size)
 			lh := size * 1.4
 			ls = append(ls, docLine{kind: 1, x: pad, y: y, w: cw, h: float64(len(lines))*lh + 14*u, col: pgCode})
 			y += 7 * u
 			for _, l := range lines {
-				text(pad+8*u, y+lh/2, size, l, false, pgInk)
+				ls = append(ls, docLine{kind: 3, x: pad + 8*u, y: y + lh/2, size: size, text: l, col: pgInk})
+				count++
 				y += lh
 			}
 			y += 7*u + 10*u
@@ -918,6 +922,8 @@ func (g *Game) drawDrawer(screen *ebiten.Image) {
 			rect(body, px+l.x, ly+l.h-u, l.w, u, c)
 			rect(body, px+l.x, ly, u, l.h, c)
 			rect(body, px+l.x+l.w-u, ly, u, l.h, c)
+		case 3:
+			drawTextMono(body, l.text, px+l.x, ly, l.size, withA(l.col, fade))
 		default:
 			drawText(body, l.text, px+l.x, ly, l.size, withA(l.col, fade), l.bold, alignLeft)
 		}

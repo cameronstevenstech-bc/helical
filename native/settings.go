@@ -20,6 +20,8 @@ const (
 	sTheme
 	sMenu
 	sLimit
+	sRun
+	sTextExts
 	sReset
 	sDone
 	sParts
@@ -37,6 +39,7 @@ var normalFg, normalMute = colFg, colMute
 
 func (g *Game) applyPrefs(p userPrefs) {
 	g.prefs = p.clean()
+	setExtraText(g.prefs.TextExts)
 	if g.prefs.HighContrast {
 		colFg, colMute = hex("#ffffff"), hex("#d6e6ff")
 	} else {
@@ -141,6 +144,29 @@ func (g *Game) pickLimit(v int) {
 
 func (g *Game) resetSettings() { g.setPrefs(userPrefs{}) }
 
+// runChoices are the two ways Run on a script works: 0 in a terminal (the default), 1 quietly.
+var runChoices = []int{0, 1}
+
+func (g *Game) pickRun(v int) {
+	p := g.prefs
+	p.RunQuiet = v == 1
+	g.setPrefs(p)
+}
+
+func (g *Game) curRun() int {
+	if g.prefs.RunQuiet {
+		return 1
+	}
+	return 0
+}
+
+// editTextExts opens a box for Settings → "Also show as text".
+func (g *Game) editTextExts() {
+	g.np = &namePrompt{kind: "textexts", title: "Also show as text", label: "Extensions", okText: "Save",
+		whereLead: "Preview", parent: "for example: nim, fish, ahk", text: g.prefs.TextExts, cur: len([]rune(g.prefs.TextExts)),
+		note: "Separated by commas or spaces. Scripts and code already show as text.", focus: fName}
+}
+
 // step moves a chip row's choice by d (-1 or 1) within the offered choices.
 func stepChoice(set []int, cur, d int) int {
 	i := 0
@@ -194,6 +220,8 @@ func (g *Game) setInput() {
 		switch s.focus {
 		case sScale:
 			g.pickScale(stepChoice(scaleChoices, g.curScale(), d))
+		case sRun:
+			g.pickRun(stepChoice(runChoices, g.curRun(), d))
 		case sLimit:
 			g.pickLimit(stepChoice(limitChoices, g.curLimit(), d))
 		}
@@ -207,6 +235,8 @@ func (g *Game) setInput() {
 			g.toggleTheme()
 		case sMenu:
 			g.toggleMenuThere()
+		case sTextExts:
+			g.editTextExts()
 		case sReset:
 			g.resetSettings()
 		case sDone:
@@ -276,12 +306,20 @@ func (g *Game) drawChips(dst *ebiten.Image, x, y, w float64, choices []int, cur 
 func (g *Game) drawSettings(dst *ebiten.Image) {
 	u, s := g.sc, g.set
 	rect(dst, 0, 0, float64(g.W), float64(g.H), color.NRGBA{0, 0, 0, 150})
+	// Two columns when the window is wide enough (most screens), one column otherwise.
+	twoCol := float64(g.W) >= 1010*u
 	bw := math.Min(500*u, float64(g.W)-40*u)
-	bh := math.Min(690*u, float64(g.H)-40*u)
+	bh := math.Min(850*u, float64(g.H)-40*u)
+	if twoCol {
+		bw, bh = 970*u, math.Min(530*u, float64(g.H)-40*u)
+	}
 	x, y := (float64(g.W)-bw)/2, (float64(g.H)-bh)/2
 	fillRRect(dst, x, y, bw, bh, 10*u, colAccent)
 	fillRRect(dst, x+u, y+u, bw-2*u, bh-2*u, 9*u, hex("#0a2147"))
 	fx, fw := x+22*u, bw-44*u
+	if twoCol {
+		fw = (bw - 44*u - 30*u) / 2
+	}
 	drawText(dst, "Settings", fx, y+28*u, 17*u, colFg, true, alignLeft)
 	drawText(dst, "Changes apply straight away and are remembered.", fx, y+52*u, 12.5*u, colMute, false, alignLeft)
 	cy := y + 72*u
@@ -300,6 +338,9 @@ func (g *Game) drawSettings(dst *ebiten.Image) {
 		themeNote = "No accent colour was found on this desktop, so the background stays blue."
 	}
 	cy = g.drawCheck(dst, fx, cy, g.prefs.ThemeMatch, s.kb && s.focus == sTheme, "Match my desktop theme", themeNote, fw, g.toggleTheme)
+	if twoCol { // the second column
+		fx, cy = fx+fw+30*u, y+72*u
+	}
 	drawText(dst, "Mouse", fx, cy+8*u, 12.5*u, colAccent, true, alignLeft)
 	rect(dst, fx, cy+20*u, fw, u, withA(colAccent, 0.45))
 	cy += 28 * u
@@ -317,6 +358,28 @@ func (g *Game) drawSettings(dst *ebiten.Image) {
 		drawText(dst, l, fx, cy+8*u, 12*u, colMute, false, alignLeft)
 		cy += 17 * u
 	}
+	cy += 10 * u
+	drawText(dst, "Scripts and text", fx, cy+8*u, 12.5*u, colAccent, true, alignLeft)
+	rect(dst, fx, cy+20*u, fw, u, withA(colAccent, 0.45))
+	cy += 28 * u
+	drawText(dst, "Run a script", fx, cy+6*u, 14*u, colFg, false, alignLeft)
+	cy = g.drawChips(dst, fx, cy+20*u, fw, runChoices, g.curRun(), func(v int) string {
+		if v == 1 {
+			return "Quietly, then show its output"
+		}
+		return "In a terminal window"
+	}, s.kb && s.focus == sRun, false, g.pickRun) + 8*u
+	drawText(dst, "Open asks first, and Run asks again; previewing a script never runs it.", fx, cy+8*u, 12*u, colMute, false, alignLeft)
+	cy += 30 * u
+	exts := g.prefs.TextExts
+	if exts == "" {
+		exts = "none"
+	}
+	bw2 := 96 * u
+	drawText(dst, "Also show as text", fx, cy+14*u, 14*u, colFg, false, alignLeft)
+	lw, _ := measure("Also show as text", 14*u, false)
+	drawText(dst, ellipsize(exts, fw-lw-bw2-24*u, 13*u, false), fx+lw+12*u, cy+14*u, 13*u, colMute, false, alignLeft)
+	g.dlgBtn(dst, fx+fw-bw2, cy, bw2, 28*u, "Change…", false, s.kb && s.focus == sTextExts, g.editTextExts)
 	by := y + bh - 46*u
 	dw, rw := 90*u, 150*u
 	g.dlgBtn(dst, x+bw-22*u-dw, by, dw, 32*u, "Done", true, s.kb && s.focus == sDone, g.closeSettings)

@@ -4,6 +4,10 @@ All notable changes, newest first. The same list is kept in `ROADMAP.md` under "
 
 ## 1.1.0-beta.3 (development)
 
+- **Scripts, code and plain text preview as text** (native build; Cameron, 16 Dec): scripts (`.sh`, `.py`, `.ps1`, `.bat`, `.rb`, `.pl`, `.php`, `.lua`, `.js`…), code and settings or data files (`.json`, `.yaml`, `.toml`, `.ini`, `.conf`, `.xml`, `.sql`…) show in the preview in Go Mono; previewing never runs anything. Files with no extension, or one Helical does not know, preview as text when their start is text; one starting with `#!` counts as a script. All plain text (`.txt`, `.log`, Markdown code blocks) is now monospace too.
+- **Open on a script asks first** (native build): **Show as text** (default), **Run it…** or **Cancel**; **Shift+Enter** asks only "Run it?", where Enter alone means Cancel. A script runs **in a terminal window** or **quietly** with its output shown afterwards, chosen in **Settings → Scripts and text** (terminal by default). Scripts on a server or in an archive are never run; programs with no telling extension are refused like `.exe`. Running on Windows and macOS is written but not yet tried there.
+- **Settings → Also show as text** (native build): extra extensions to preview as text. **Settings has two columns** on wide windows, to make room.
+
 - **Safety: Open no longer hands more script types to the system** (both builds; Cameron, 16 Dec): `.py`, `.pyw`, `.rb`, `.pl`, `.php`, `.lua`, `.tcl`, `.bash`, `.zsh`, `.fish` and other script, program and installer types (`.appimage`, `.run`, `.bin`, `.jnlp`…) joined the list Open refuses to pass on, as `.sh`, `.ps1`, `.bat` and `.exe` already were. On Windows with Python installed, opening a `.py` ran it.
 
 - **Forget asks first** (native build; Cameron, 15 Dec): "Forget this server?" with **Yes** and **No**; Enter alone means No.
