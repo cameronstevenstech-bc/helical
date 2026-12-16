@@ -2,6 +2,10 @@
 
 All notable changes, newest first. The same list is kept in `ROADMAP.md` under "Done recently". Versions before 0.10.0 were prototypes and are not listed.
 
+## Unreleased (1.0 line)
+
+- **Safety: Open no longer hands more script types to the system** (both builds): `.py`, `.pyw`, `.rb`, `.pl`, `.php`, `.lua`, `.tcl`, `.bash`, `.zsh`, `.fish` and other script, program and installer types (`.appimage`, `.run`, `.bin`, `.jnlp`…) joined the list Open refuses to pass on, as `.sh`, `.ps1`, `.bat` and `.exe` already were. On Windows with Python installed, opening a `.py` ran it.
+
 ## 1.0.0-rc.2 (release candidate)
 
 Fixes only. The native build's image, text and Windows system libraries (`golang.org/x/image`, `golang.org/x/text`, `golang.org/x/sys`) are updated past known vulnerabilities that the release check found (crashes or runaway memory on crafted TIFF, BMP, WebP and font files, and on crafted text); Ebitengine itself is unchanged. The macOS instructions now describe Privacy & Security → Open Anyway, since macOS 15 no longer offers right-click → Open for unsigned apps. The GitHub workflows install the ALSA headers the native build needs.
