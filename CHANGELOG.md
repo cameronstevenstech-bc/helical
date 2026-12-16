@@ -4,6 +4,8 @@ All notable changes, newest first. The same list is kept in `ROADMAP.md` under "
 
 ## 1.1.0-beta.3 (development)
 
+- **Safety: Open no longer hands more script types to the system** (both builds; Cameron, 16 Dec): `.py`, `.pyw`, `.rb`, `.pl`, `.php`, `.lua`, `.tcl`, `.bash`, `.zsh`, `.fish` and other script, program and installer types (`.appimage`, `.run`, `.bin`, `.jnlp`…) joined the list Open refuses to pass on, as `.sh`, `.ps1`, `.bat` and `.exe` already were. On Windows with Python installed, opening a `.py` ran it.
+
 - **Forget asks first** (native build; Cameron, 15 Dec): "Forget this server?" with **Yes** and **No**; Enter alone means No.
 
 - **History in the Connect boxes** (native build; Cameron, 15 Dec): each Connect box (SFTP, FTPS, FTPS anonymously) has a drop-down of the servers used before: the ▾ at the end of the field or ↓ opens it, typing filters it, a click takes one, ↑/↓ walk through the matches (↑ past the first brings back what you typed), Escape closes it, and Shift+Delete removes the one chosen. A name is kept only once the server answered (connected, or refused it: wrong password, a certificate or host key to accept, an FTP refusal), so mistyped names that reached nothing are not offered again. The last 50, newest first, in `connect_history` in Helical's settings folder; no passwords. Forget in the Servers menu removes a server from it too.

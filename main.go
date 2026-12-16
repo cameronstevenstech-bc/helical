@@ -43,7 +43,10 @@ const csp = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-
 var blockedExts = map[string]bool{}
 
 func init() {
-	for _, e := range strings.Fields("exe com bat cmd ps1 psm1 vbs vbe js jse wsf wsh msi msp scr lnk hta cpl jar reg pif url appref-ms sh app command desktop") {
+	for _, e := range strings.Fields("exe com bat cmd ps1 psm1 vbs vbe js jse wsf wsh msi msp scr lnk hta cpl jar reg pif url appref-ms sh app command desktop " +
+		// scripts that the system may run when opened (a .py on Windows with Python installed, for one), and Linux
+		// programs and installers
+		"bash zsh ksh csh tcsh fish py pyw pyc pyo pyz pyzw rb rbw pl pm php phar lua tcl mjs cjs ahk applescript scpt jl ps1xml psc1 msc gadget application xbap jnlp inf run bin appimage") {
 		blockedExts[e] = true
 	}
 }
