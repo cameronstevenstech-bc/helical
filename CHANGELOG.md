@@ -4,6 +4,8 @@ All notable changes, newest first. The same list is kept in `ROADMAP.md` under "
 
 ## Unreleased (1.0 line)
 
+- **Fix: the window opens wholly on one screen** (native build; Cameron's report of 11 Dec): a window saved on a big screen and reopened across a narrower one was squeezed by the window manager while Ebitengine kept drawing for the saved size, leaving a black strip and a cut-off bottom. The saved window is now fitted inside the screen that holds most of it (Linux: X11 RandR gives each screen's real place and size, rotation included; elsewhere it is kept within the size of the screen it opens on), Ebitengine is told the window's real size once it is open, and the size saved is the real one.
+
 - **Safety: Open no longer hands more script types to the system** (both builds): `.py`, `.pyw`, `.rb`, `.pl`, `.php`, `.lua`, `.tcl`, `.bash`, `.zsh`, `.fish` and other script, program and installer types (`.appimage`, `.run`, `.bin`, `.jnlp`…) joined the list Open refuses to pass on, as `.sh`, `.ps1`, `.bat` and `.exe` already were. On Windows with Python installed, opening a `.py` ran it.
 
 ## 1.0.0-rc.2 (release candidate)

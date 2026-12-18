@@ -79,9 +79,9 @@ func main() {
 	w, h, maximize := 1280, 820, false
 	if ws := saved.Window; ws != nil && ws.valid() {
 		w, h, maximize = ws.W, ws.H, ws.Max
-		if ws.X+ws.W >= 100 && ws.Y >= -20 && ws.Y <= 6000 && ws.X <= 12000 {
-			ebiten.SetWindowPosition(ws.X, ws.Y)
-		}
+		f := fittedStart(rectI{ws.X, ws.Y, ws.W, ws.H}) // wholly on one screen, never larger (winfit.go)
+		w, h = f.W, f.H
+		ebiten.SetWindowPosition(f.X, f.Y)
 	}
 	ebiten.SetWindowTitle(appName)
 	ebiten.SetWindowSize(w, h)
