@@ -2,7 +2,7 @@
 
 All notable changes, newest first. The same list is kept in `ROADMAP.md` under "Done recently". Versions before 0.10.0 were prototypes and are not listed.
 
-## Unreleased (1.0 line)
+## 1.0.0-rc.3 (release candidate)
 
 - **Fix: the window opens wholly on one screen** (native build; Cameron's report of 11 Dec): a window saved on a big screen and reopened across a narrower one was squeezed by the window manager while Ebitengine kept drawing for the saved size, leaving a black strip and a cut-off bottom. The saved window is now fitted inside the screen that holds most of it (Linux: X11 RandR gives each screen's real place and size, rotation included; elsewhere it is kept within the size of the screen it opens on), Ebitengine is told the window's real size once it is open, and the size saved is the real one.
 

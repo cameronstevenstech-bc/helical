@@ -1,10 +1,10 @@
 # Helical Browser Desktop — Roadmap
 
-Living list. Current release: **1.0.0-beta.2** (a pre-release of 1.0.0; developed as 0.13.0). Order is a suggestion, not a commitment.
+Living list. Current release: **1.0.0-rc.3** (release candidate for 1.0.0). Order is a suggestion, not a commitment.
 
 ## Versions
 
-- **1.0.0** is this build, now at release candidate 1.0.0-rc.1 (developed from 0.13.0 through betas 1 to 7), once it has been tested and the reported problems are fixed (see "Path to 1.0.0"). It is local files only.
+- **1.0.0** is this build, now at release candidate 1.0.0-rc.3 (developed from 0.13.0 through betas 1 to 7), once it has been tested and the reported problems are fixed (see "Path to 1.0.0"). It is local files only.
 - **1.1 and later** add connecting to servers and duplicate detection, in the standard way: new features raise the minor number. Suggested numbers are in "Version 1.1 plan". The maintainer chooses them.
 - **2.0.0** is kept for a real breaking change (for example a change that stops saved state or command-line options from working). Nothing planned needs it.
 - **Branches.** `main` carries the work. Tag `v1.0.0` when it is ready. Then 1.1 work continues on `main`, and a `release/1.0` branch is cut only if 1.0 needs a fix while 1.1 is unfinished. Fixes made there are merged into `main`. Both builds share Go files, and each shared file must stay identical across both modules.
@@ -115,6 +115,8 @@ Before 1.1.0 work starts, Cameron decides: the SSH library dependency, the FTPS 
 
 ## Done recently
 
+- 1.0.0-rc.3 — the window opens wholly on one screen (native; the black strip and cut-off bottom with two screens of different sizes); Open refuses more script and program types (both builds).
+- 1.0.0-rc.2 — security updates to the native build's image, text and Windows libraries; macOS Open Anyway instructions.
 - 1.0.0-rc.1 — release candidate: the beta.7 feature set, plus rounded ends on the helix strand in both builds. Feature freeze: from here only fixes go into 1.0.
 - 1.0.0-beta.7 — help panel and tabs refined (actions bar stays visible, both tabs the same size, tab level with the panel, version shown quietly bottom left); Settings groups Reduce motion, High contrast and Interface size under an Accessibility heading, and the native focus ring shows only once a key is used.
 - 1.0.0-beta.6 — keyboard focus no longer lost when F9 or F1 hides the panel it was in (browser build).
