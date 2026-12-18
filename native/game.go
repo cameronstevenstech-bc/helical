@@ -184,6 +184,9 @@ type Game struct {
 	bdMode      string
 	quit        bool
 	lastSave    time.Time
+	outW, outH  int  // the window's real size, from Layout (winfit.go)
+	sizeSynced  bool // Ebitengine was told the window's real size once after opening
+	syncAt      time.Time
 }
 
 func newGame(opt options, st *stateStore, start, focus string, maximize bool) *Game {
@@ -518,6 +521,9 @@ func (g *Game) persist() {
 	if !ebiten.IsWindowMinimized() {
 		x, y := ebiten.WindowPosition()
 		w, h := ebiten.WindowSize()
+		if g.outW > 0 && g.outH > 0 { // what the window really is, not what was asked for
+			w, h = g.outW, g.outH
+		}
 		ws := winState{X: x, Y: y, W: w, H: h, Max: ebiten.IsWindowMaximized()}
 		if ws.valid() {
 			g.st.setWindow(ws)
@@ -556,6 +562,7 @@ func (g *Game) Update() error {
 	g.mx, g.my = float64(cx), float64(cy)
 	dbg.update(g)
 	g.focusOnUse(now)
+	g.syncWindowSize()
 	g.drain()
 	g.input(now)
 	g.audSync(now)
