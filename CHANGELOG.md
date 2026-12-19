@@ -4,6 +4,8 @@ All notable changes, newest first. The same list is kept in `ROADMAP.md` under "
 
 ## 1.1.0-beta.3 (development)
 
+- **The welcome card and About block the window while they show** (native build; Cameron, 18 Dec): no scrolling, keys or clicks reach the helix behind them. A click away from the card (any mouse button) only dismisses it, so it no longer also selects or opens what was under the pointer. Esc and ? still close it.
+
 - **Fix: the window opens wholly on one screen** (native build; Cameron's report of 11 Dec, found with `-debug` on 18 Dec): a window saved on a big screen (2083 pixels wide on a 4K screen) was reopened across a narrower one (a 1440-wide portrait screen); the window manager squeezed it, but Ebitengine kept drawing for the saved size, leaving a black strip and a cut-off bottom. Now the saved window is fitted inside the screen that holds most of it, never larger (on Linux, X11's RandR gives each screen's real place and size, rotation included; elsewhere it is kept within the size of the screen it opens on); once open, Ebitengine is told the window's real size if the window manager changed it; and the size saved is the size the window really had.
 
 - **Scripts, code and plain text preview as text** (native build; Cameron, 16 Dec): scripts (`.sh`, `.py`, `.ps1`, `.bat`, `.rb`, `.pl`, `.php`, `.lua`, `.js`…), code and settings or data files (`.json`, `.yaml`, `.toml`, `.ini`, `.conf`, `.xml`, `.sql`…) show in the preview in Go Mono; previewing never runs anything. Files with no extension, or one Helical does not know, preview as text when their start is text; one starting with `#!` counts as a script. All plain text (`.txt`, `.log`, Markdown code blocks) is now monospace too.

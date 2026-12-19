@@ -64,8 +64,8 @@ func (g *Game) toggleAbout() {
 	}
 }
 
-// aboutInput handles the ? key, Esc, the card's clicks and the seven-second clock. It reports true when it used the
-// input, so nothing else reacts to the same key or click.
+// aboutInput handles the ? key, Esc, the card's clicks and the seven-second clock. While the card is open it reports
+// true, so nothing else reacts to a key, click or scroll; a click away from the card only dismisses it.
 func (g *Game) aboutInput(now time.Time) bool {
 	a := &g.about
 	if !g.filterFocus && g.np == nil && g.modal == nil {
@@ -94,19 +94,22 @@ func (g *Game) aboutInput(now time.Time) bool {
 		g.closeAbout()
 		return true
 	}
-	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
-		switch {
-		case inRect(g.mx, g.my, a.closeBtn):
-			g.closeAbout()
-			return true
-		case inRect(g.mx, g.my, a.rect):
-			return true // clicks on the card do nothing else
-		case inRect(g.mx, g.my, a.btn):
-			return false // the ? button toggles it itself
-		}
-		g.closeAbout() // a click elsewhere dismisses it and still does its usual job
+	if g.modal != nil || g.np != nil { // a question or a name box above the card keeps its input
+		return false
 	}
-	return false
+	// While the card shows, the rest of the window is blocked: no scrolling, keys or clicks reach it. A click
+	// away from the card (any button) only dismisses it.
+	for _, b := range []ebiten.MouseButton{ebiten.MouseButtonLeft, ebiten.MouseButtonRight, ebiten.MouseButtonMiddle} {
+		if !inpututil.IsMouseButtonJustPressed(b) {
+			continue
+		}
+		if b == ebiten.MouseButtonLeft && inRect(g.mx, g.my, a.rect) && !inRect(g.mx, g.my, a.closeBtn) {
+			return true // clicks on the card do nothing else
+		}
+		g.closeAbout() // the close button, the ? button, or anywhere else
+		return true
+	}
+	return true
 }
 
 // drawLogo draws the three-coil logo centred on (cx, cy); k is the size of one unit.
