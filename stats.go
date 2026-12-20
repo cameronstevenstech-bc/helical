@@ -29,6 +29,7 @@ type dirNode struct {
 	subdirs []string // full paths
 	denied  bool
 	at      time.Time
+	dmod    int64 // the folder's own modified time (Unix ns) when scanned; 0 inside an archive
 }
 
 type index struct {
@@ -80,8 +81,11 @@ func (ix *index) put(dir string, n *dirNode) {
 // partial result and marks the node denied.
 func (ix *index) scanStore(dir string) *dirNode {
 	scan := ix.scan
+	var dmod int64
 	if arch, inner, ok := splitVirtual(dir); ok {
 		scan = func(string) (*dirNode, error) { return scanArchive(arch, inner) }
+	} else {
+		dmod = dirModTime(dir) // taken before the scan, so a change during it shows as stale next time
 	}
 	n, err := scan(dir)
 	if n == nil {
@@ -91,13 +95,25 @@ func (ix *index) scanStore(dir string) *dirNode {
 		n.denied = true
 	}
 	n.at = ix.now()
+	n.dmod = dmod
 	ix.put(dir, n)
 	return n
 }
 
-// node returns the cached scan of dir, or scans the disk.
+// dirModTime is a folder's own modified time in Unix ns, or 0 if it cannot be read. Adding, removing, renaming or
+// moving a file in or out of a folder changes it.
+func dirModTime(dir string) int64 {
+	fi, err := os.Stat(dir)
+	if err != nil {
+		return 0
+	}
+	return fi.ModTime().UnixNano()
+}
+
+// node returns the cached scan of dir, or scans the disk. A cached folder whose modified time has changed since
+// (files moved in or out, added, removed or renamed) is scanned again.
 func (ix *index) node(dir string) *dirNode {
-	if n := ix.get(dir); n != nil {
+	if n := ix.get(dir); n != nil && (n.dmod == 0 || dirModTime(dir) == n.dmod) {
 		return n
 	}
 	return ix.scanStore(dir)

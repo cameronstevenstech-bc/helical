@@ -4,7 +4,7 @@ All notable changes, newest first. The same list is kept in `ROADMAP.md` under "
 
 ## 1.1.0-beta.3 (development)
 
-- **Fix: folder counts follow files moved in or out** (native build; Cameron, 19 Dec): the size and file count under a folder came from a scan kept for up to 10 minutes, so after files were moved to or from a folder (in Helical or elsewhere) returning to it could show the old numbers. Each kept scan now remembers the folder's own modified time and is read again when that has changed. **F5** refreshes the open folder: it is listed again and every folder below it is re-counted from the disk, which also catches a file that only changed size. Help lists it.
+- **Fix: folder counts follow files moved in or out** (both builds; Cameron, 19 Dec; also on the 1.0 line): the size and file count under a folder came from a scan kept for up to 10 minutes, so after files were moved to or from a folder (in Helical or elsewhere) returning to it could show the old numbers. Each kept scan now remembers the folder's own modified time and is read again when that has changed. **F5** refreshes the open folder: it is listed again and every folder below it is re-counted from the disk, which also catches a file that only changed size. Help lists it.
 
 - **The welcome card and About block the window while they show** (native build; Cameron, 18 Dec): no scrolling, keys or clicks reach the helix behind them. A click away from the card (any mouse button) only dismisses it, so it no longer also selects or opens what was under the pointer. Esc and ? still close it.
 
