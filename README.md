@@ -33,8 +33,8 @@ See `native/README.md`. It trades the "standard library only" rule for one third
 Requires Go 1.22+.
 
 ```sh
-./build.sh -v 1.0.0-rc.3        # bash: -v version, -s skips tests
-pwsh ./build.ps1 -Version 1.0.0-rc.3 [-SkipTests]   # PowerShell 7, any OS
+./build.sh -v 1.0.0-rc.4        # bash: -v version, -s skips tests
+pwsh ./build.ps1 -Version 1.0.0-rc.4 [-SkipTests]   # PowerShell 7, any OS
 ```
 
 Both run `go vet` and `go test`, then for windows/linux/darwin × amd64/arm64 run `go vet` for that target and

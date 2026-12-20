@@ -2,7 +2,7 @@
 
 All notable changes, newest first. The same list is kept in `ROADMAP.md` under "Done recently". Versions before 0.10.0 were prototypes and are not listed.
 
-## Unreleased (1.0 line)
+## 1.0.0-rc.4 (release candidate)
 
 - **Fix: folder counts follow files moved in or out** (both builds; Cameron, 19 Dec): the size and file count shown for a folder came from a scan kept for up to 10 minutes, so after files were moved to or from a folder (in Helical or elsewhere) returning to it could show the old numbers. Each kept scan now remembers the folder's own modified time and is read again when that has changed.
 - **F5 refreshes the open folder** (native build): it is listed again and every folder below it is re-counted from the disk, which also catches a file that only changed size. Help lists it. (In the browser build F5 already reloads the page.)
