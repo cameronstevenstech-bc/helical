@@ -500,6 +500,19 @@ func (g *Game) reveal(e *entry) {
 
 func (g *Game) setMode(m string) { g.mode, g.rev = m, g.rev+1 }
 
+// refresh (F5) lists the open folder again and re-counts every folder below it from the disk, keeping the place.
+func (g *Game) refresh() {
+	if g.list == nil {
+		return
+	}
+	g.ix.forgetUnder(g.list.Path)
+	focus := ""
+	if e := g.cur(); e != nil {
+		focus = e.Path
+	}
+	g.navigateOpt(g.list.Path, focus, true, g.flat)
+}
+
 func (g *Game) toggleHidden() {
 	g.showHidden = !g.showHidden
 	if g.list != nil {
@@ -897,6 +910,8 @@ func (g *Game) input(now time.Time) {
 		g.openCtx(float64(g.W)*0.4, float64(g.H)*0.45, true)
 	case inpututil.IsKeyJustPressed(ebiten.KeyF2):
 		g.startRename()
+	case inpututil.IsKeyJustPressed(ebiten.KeyF5):
+		g.refresh()
 	case inpututil.IsKeyJustPressed(ebiten.KeyDelete):
 		g.deleteSel()
 	case inpututil.IsKeyJustPressed(ebiten.KeyF10):

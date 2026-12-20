@@ -28,7 +28,7 @@ func helpGroups(bedrock bool) []helpGroup {
 		act = append(act, helpRow{"Bedrock on or off (csCairn)", mod + "B"})
 	}
 	return []helpGroup{
-		{"Move", []helpRow{{"Scroll or arrow keys", "Up / down"}, {"Jump to a name", "type a letter"}, {"Up a folder", "Backspace, Alt+Up"}, {"Home folder", "~"}, {"Filter", "/"}}},
+		{"Move", []helpRow{{"Scroll or arrow keys", "Up / down"}, {"Jump to a name", "type a letter"}, {"Up a folder", "Backspace, Alt+Up"}, {"Home folder", "~"}, {"Filter", "/"}, {"Refresh this folder", "F5"}}},
 		{"Open and select", []helpRow{{"Bring forward, then open", "Click"}, {"Run a script (asks first)", "Shift+Enter"}, {"Select or unselect", "Space, Shift-click"}, {"Play or pause music", "Shift+Space"}, {"Select all", mod + "A"}, {"Preview on or off", mod + "P"}}},
 		{"Act", act},
 		{"Other", []helpRow{{"Servers (SFTP, FTPS)", mod + "S"}, {"Settings", ","}, {"About", "?"}, {"Full screen", "F11"}, {"This help", "F1"}}},
