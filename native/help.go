@@ -24,7 +24,7 @@ func helpGroups() []helpGroup {
 		mod = "Cmd+"
 	}
 	return []helpGroup{
-		{"Move", []helpRow{{"Scroll or arrow keys", "Up / down"}, {"Jump to a name", "type a letter"}, {"Up a folder", "Backspace, Alt+Up"}, {"Home folder", "~"}, {"Filter", "/"}}},
+		{"Move", []helpRow{{"Scroll or arrow keys", "Up / down"}, {"Jump to a name", "type a letter"}, {"Up a folder", "Backspace, Alt+Up"}, {"Home folder", "~"}, {"Filter", "/"}, {"Refresh this folder", "F5"}}},
 		{"Open and select", []helpRow{{"Bring forward, then open", "Click"}, {"Add to Select list", "Shift-click, " + mod + "Space"}, {"Select all", mod + "A"}, {"Preview", "P"}}},
 		{"Act", []helpRow{{"Copy, Cut, Paste", mod + "C / X / V"}, {"Rename, Delete", "F2, Delete"}, {"New folder", "F10"}, {"Actions menu", "Right-click, Menu key"}, {"File actions bar", "F9"}}},
 		{"Other", []helpRow{{"Settings", ","}, {"About", "?"}, {"This help", "F1"}}},

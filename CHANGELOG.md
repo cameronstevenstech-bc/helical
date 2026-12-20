@@ -2,6 +2,11 @@
 
 All notable changes, newest first. The same list is kept in `ROADMAP.md` under "Done recently". Versions before 0.10.0 were prototypes and are not listed.
 
+## Unreleased (1.0 line)
+
+- **Fix: folder counts follow files moved in or out** (both builds; Cameron, 19 Dec): the size and file count shown for a folder came from a scan kept for up to 10 minutes, so after files were moved to or from a folder (in Helical or elsewhere) returning to it could show the old numbers. Each kept scan now remembers the folder's own modified time and is read again when that has changed.
+- **F5 refreshes the open folder** (native build): it is listed again and every folder below it is re-counted from the disk, which also catches a file that only changed size. Help lists it. (In the browser build F5 already reloads the page.)
+
 ## 1.0.0-rc.3 (release candidate)
 
 - **Fix: the window opens wholly on one screen** (native build; Cameron's report of 11 Dec): a window saved on a big screen and reopened across a narrower one was squeezed by the window manager while Ebitengine kept drawing for the saved size, leaving a black strip and a cut-off bottom. The saved window is now fitted inside the screen that holds most of it (Linux: X11 RandR gives each screen's real place and size, rotation included; elsewhere it is kept within the size of the screen it opens on), Ebitengine is told the window's real size once it is open, and the size saved is the real one.
