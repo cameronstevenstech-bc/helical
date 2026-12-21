@@ -160,6 +160,9 @@ func (g *Game) pasteC(confirmed bool) {
 		g.toast("Open a folder to paste into")
 		return
 	}
+	if !g.checkWritable(g.list.Path, "paste") {
+		return
+	}
 	if g.cut && !confirmed && len(g.clip) >= bigMove {
 		g.modal = &modalState{title: "Move " + fmtN(int64(len(g.clip))) + " items?", ok: "Move",
 			body: "Paste will move " + fmtN(int64(len(g.clip))) + " items here. Each original is removed once its copy is complete.",
@@ -202,6 +205,9 @@ func (g *Game) zipSelC(move, confirmed bool) {
 	it := g.itemsForAction()
 	if len(it) == 0 {
 		g.toast("Nothing to zip")
+		return
+	}
+	if !g.checkWritable(g.list.Path, "make a zip") {
 		return
 	}
 	if move && !confirmed && len(it) >= bigMove {

@@ -2,6 +2,10 @@
 
 All notable changes, newest first. The same list is kept in `ROADMAP.md` under "Done recently". Versions before 0.10.0 were prototypes and are not listed.
 
+## 1.0.0-rc.5 (release candidate)
+
+- **A real answer instead of "permission denied"** (native build, Linux; Cameron, 21 Dec): before Paste, Zip, New folder, New file or Rename writes into a folder, Helical checks that it can, and if not says why and what to do. *Nothing is mounted* at a folder under /mnt, /media or /run/media: it says the folder is an empty one on the main disk, and when a drive of that name is mounted somewhere else, says where with a **Go there** button (and, when /etc/fstab mounts it at the first place, how to use that). *A read-only drive*: says so, with the usual causes. *A folder or drive that belongs to someone else*: for FAT32, exFAT and NTFS drives, the uid=/gid= mount options to add; for other drives the `sudo chown` command; for system folders, to choose one in your home folder. *Your own read-only folder*: the `chmod u+w` command. Items skipped during a copy now say *too big for this drive (FAT32 holds up to 4 GB)*, *the drive is full*, *the drive is read-only* or *this drive does not accept that name* instead of the system's wording.
+
 ## 1.0.0-rc.4 (release candidate)
 
 - **Fix: folder counts follow files moved in or out** (both builds; Cameron, 19 Dec): the size and file count shown for a folder came from a scan kept for up to 10 minutes, so after files were moved to or from a folder (in Helical or elsewhere) returning to it could show the old numbers. Each kept scan now remembers the folder's own modified time and is read again when that has changed.
