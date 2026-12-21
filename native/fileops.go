@@ -24,6 +24,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -209,6 +210,14 @@ func friendly(err error) string {
 		return "no longer exists"
 	case errors.Is(err, fs.ErrPermission):
 		return "permission denied"
+	case errors.Is(err, syscall.EFBIG):
+		return "too big for this drive (FAT32 drives, such as most USB sticks, hold files of up to 4 GB)"
+	case errors.Is(err, syscall.ENOSPC):
+		return "the drive is full"
+	case errors.Is(err, syscall.EROFS):
+		return "the drive is read-only"
+	case errors.Is(err, syscall.EINVAL):
+		return "this drive does not accept that name (FAT and exFAT drives, such as most USB sticks, refuse : ? * \" < > | and \\ in names)"
 	}
 	return err.Error()
 }

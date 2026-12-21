@@ -25,8 +25,9 @@ func TestLimitNotice(t *testing.T) {
 }
 
 func TestBigMoveAsksFirst(t *testing.T) {
+	dir := t.TempDir() // Paste first checks that it can write there
 	mk := func(n int) *Game {
-		g := &Game{list: &listResp{Path: "/tmp/x"}, cut: true}
+		g := &Game{list: &listResp{Path: dir}, cut: true}
 		for i := 0; i < n; i++ {
 			g.clip = append(g.clip, "/nope/f")
 		}

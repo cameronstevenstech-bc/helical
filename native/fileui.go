@@ -160,6 +160,9 @@ func (g *Game) pasteC(confirmed bool) {
 		g.toast("Open a folder to paste into")
 		return
 	}
+	if !g.checkWritable(g.list.Path, "paste") {
+		return
+	}
 	if g.cut && anyRemote(g.list.Path, g.clip) {
 		g.toast("Moving to or from a server is not available yet: Copy, Paste, then delete the originals")
 		return
@@ -206,6 +209,9 @@ func (g *Game) zipSelC(move, confirmed bool) {
 	it := g.itemsForAction()
 	if len(it) == 0 {
 		g.toast("Nothing to zip")
+		return
+	}
+	if !g.checkWritable(g.list.Path, "make a zip") {
 		return
 	}
 	if move && !confirmed && len(it) >= bigMove {

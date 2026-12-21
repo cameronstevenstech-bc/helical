@@ -278,6 +278,9 @@ func (g *Game) startNewFolder() {
 		g.toast("Open a folder first")
 		return
 	}
+	if !g.checkWritable(g.list.Path, "create a folder") {
+		return
+	}
 	g.np = &namePrompt{kind: "folder", parent: g.list.Path, text: "New folder", fresh: true, title: "Create new folder", label: "Folder name",
 		okText: "Create", lead: "Will be created as", whereLead: "In"}
 	g.filterFocus = false
@@ -286,6 +289,9 @@ func (g *Game) startNewFolder() {
 func (g *Game) startNewFile() {
 	if g.list == nil || g.list.Path == "" {
 		g.toast("Open a folder first")
+		return
+	}
+	if !g.checkWritable(g.list.Path, "create a file") {
 		return
 	}
 	g.np = &namePrompt{kind: "file", parent: g.list.Path, text: "New file", fresh: true, title: "Create new file", label: "File name",
@@ -316,6 +322,9 @@ func (g *Game) startRename() {
 	e := g.renameTarget()
 	if e == nil {
 		g.toast("Nothing to rename")
+		return
+	}
+	if !g.checkWritable(dirOf(e.Path), "rename") {
 		return
 	}
 	np := &namePrompt{kind: "rename", parent: dirOf(e.Path), target: e.Path, isDir: e.Dir, text: e.Name, fresh: true,
