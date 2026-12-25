@@ -354,7 +354,51 @@ func (g *Game) audFor(e *entry) *audioState {
 
 func (g *Game) audToggleSelected() {
 	if e, _ := g.playerFor(); e != nil {
-		g.audFor(e).toggle(e.Ext)
+		g.audToggle(e)
+	}
+}
+
+// audToggle plays or pauses e. Starting a song that is on the Select list with other songs plays them all, in the
+// order of the Select list, from that song on: the same queue (Next, Back, on to the next when one ends) as a playlist.
+func (g *Game) audToggle(e *entry) {
+	a := g.audFor(e)
+	if a.queue == nil && a.p == nil && !isM3UExt(e.Ext) {
+		a.queue, a.qi = g.selQueue(e.Path)
+	}
+	a.toggle(e.Ext)
+}
+
+// selQueue: the songs this player can play on the Select list, and where path is among them; nil unless path is one
+// of them and there are at least two.
+func (g *Game) selQueue(path string) ([]qTrack, int) {
+	var q []qTrack
+	at := -1
+	for _, p := range g.pickList {
+		if p.Dir || !audioExts[p.Ext] {
+			continue
+		}
+		if p.Path == path {
+			at = len(q)
+		}
+		q = append(q, qTrack{p.Path, p.Ext, strings.TrimSuffix(p.Name, filepath.Ext(p.Name))})
+	}
+	if at < 0 || len(q) < 2 {
+		return nil, 0
+	}
+	return q, at
+}
+
+// audNext and audBack are the Next and Back buttons for the keyboard (Shift+Right, Shift+Left): the track playing or
+// paused, else the song in front.
+func (g *Game) audNext() {
+	if e, _ := g.playerFor(); e != nil && g.aud != nil && g.aud.path == e.Path {
+		g.aud.nextTrack()
+	}
+}
+
+func (g *Game) audBack() {
+	if e, _ := g.playerFor(); e != nil && g.aud != nil && g.aud.path == e.Path {
+		g.aud.toStart()
 	}
 }
 

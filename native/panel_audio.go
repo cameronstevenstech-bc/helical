@@ -65,10 +65,14 @@ func (g *Game) drawAudio(dst *ebiten.Image, e *entry, persist bool, x, y, w floa
 	ent := *e
 	playing := a.playing()
 	var startFn, toggleFn, stopFn, nextFn, seekFn func()
-	list := isM3UExt(e.Ext)
+	list := isM3UExt(e.Ext) || (a != nil && a.queue != nil)
+	if !list && (a == nil || a.p == nil) {
+		q, _ := g.selQueue(e.Path) // Play will play the Select list from here
+		list = q != nil
+	}
 	if visible(y, bh+22*u) {
 		startFn = func() { g.audFor(&ent).toStart() }
-		toggleFn = func() { g.audFor(&ent).toggle(ent.Ext) }
+		toggleFn = func() { g.audToggle(&ent) }
 		stopFn = func() { g.audFor(&ent).stop() }
 		nextFn = func() { g.audFor(&ent).nextTrack() }
 	}

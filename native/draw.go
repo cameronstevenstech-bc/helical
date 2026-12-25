@@ -108,6 +108,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	if g.cm != nil {
 		g.drawCtx(screen)
 	}
+	g.drawColourInfo(screen)
 	g.drawAbout(screen)
 	g.drawTip(screen)
 	g.regions, g.nextRegions = g.nextRegions, g.regions
@@ -201,9 +202,8 @@ func (g *Game) drawHeader(dst *ebiten.Image) {
 		g.btn(dst, sx, by, bw, bh, m.label, g.mode == mk, false, false, func() { g.setMode(mk) })
 		sx += bw - u
 	}
-	lw, _ := measure("Colour:", 13*u, false)
-	drawText(dst, "Colour:", r-total-8*u, cy, 13*u, colMute, false, alignRight)
-	r = r - total - 8*u - lw - 16*u
+	iw := g.drawColourIcon(dst, r-total-6*u, cy)
+	r = r - total - 6*u - iw - 14*u
 
 	ftw, _ := measure("Filter", 13*u, false)
 	fbw := ftw + 28*u

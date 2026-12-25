@@ -160,9 +160,11 @@ type Game struct {
 	last        time.Time
 	lastBusy    time.Time
 	idle        bool
-	drawNow     bool      // Draw paints this frame; false repeats the last picture (skipDraws)
-	lastDraw    time.Time // when Draw last painted
-	drawW       int       // the size Draw last painted at
+	colourInfo  bool       // the Colour caption box is open (colourinfo.go)
+	colourAt    [4]float64 // where the Colour icon is
+	drawNow     bool       // Draw paints this frame; false repeats the last picture (skipDraws)
+	lastDraw    time.Time  // when Draw last painted
+	drawW       int        // the size Draw last painted at
 	drawH       int
 	aud         *audioState // the track that was started; it keeps playing while you move around (nil until one is played)
 	noFollowAud bool        // play-persist LED is off: scrolling to another song does not switch to it
@@ -690,7 +692,7 @@ func (g *Game) animate(dt float64, now time.Time) bool {
 	if g.opsAnimate(dt, now) {
 		busy = true
 	}
-	if g.snapPending || g.toastUntil.After(now) || g.filterFocus || g.np != nil || g.set != nil || g.cm != nil || g.pasting != nil || g.scanFlat || g.about.auto {
+	if g.snapPending || g.toastUntil.After(now) || g.filterFocus || g.np != nil || g.set != nil || g.cm != nil || g.pasting != nil || g.scanFlat || g.about.auto || g.colourInfo {
 		busy = true
 	}
 	return busy
@@ -739,6 +741,9 @@ func (g *Game) input(now time.Time) {
 		return
 	}
 	if g.aboutInput(now) {
+		return
+	}
+	if g.colourInfoInput() {
 		return
 	}
 	if g.cm != nil {
@@ -924,6 +929,12 @@ func (g *Game) input(now time.Time) {
 			d = 10
 		case rep(ebiten.KeyPageUp):
 			d = -10
+		case inpututil.IsKeyJustPressed(ebiten.KeyArrowRight): // music: next track (a playlist, or several songs selected)
+			g.audNext()
+			return
+		case inpututil.IsKeyJustPressed(ebiten.KeyArrowLeft): // music: back to the start, or the track before
+			g.audBack()
+			return
 		}
 		if d != 0 || inpututil.IsKeyJustPressed(ebiten.KeyHome) || inpututil.IsKeyJustPressed(ebiten.KeyEnd) {
 			from := g.sel()
