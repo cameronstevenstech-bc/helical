@@ -160,6 +160,10 @@ type Game struct {
 	last        time.Time
 	lastBusy    time.Time
 	idle        bool
+	drawNow     bool      // Draw paints this frame; false repeats the last picture (skipDraws)
+	lastDraw    time.Time // when Draw last painted
+	drawW       int       // the size Draw last painted at
+	drawH       int
 	aud         *audioState // the track that was started; it keeps playing while you move around (nil until one is played)
 	noFollowAud bool        // play-persist LED is off: scrolling to another song does not switch to it
 	followPath  string      // song the focus is resting on, waiting to take over
@@ -572,7 +576,11 @@ func (g *Game) Update() error {
 	g.sc = ebiten.DeviceScaleFactor() * g.uiScale()
 	cx, cy := ebiten.CursorPosition()
 	// CursorPosition is already in the same (scaled) units that Layout returns, so it must not be scaled again
+	moved := float64(cx) != g.mx || float64(cy) != g.my
 	g.mx, g.my = float64(cx), float64(cy)
+	if moved || inputActive() {
+		g.lastBusy = now
+	}
 	dbg.update(g)
 	g.focusOnUse(now)
 	g.syncWindowSize()
@@ -583,7 +591,33 @@ func (g *Game) Update() error {
 	busy := g.animate(dt, now) || g.aud.playing() || g.pvAnimate(dt)
 	g.persist()
 	g.throttle(busy, now)
+	g.drawNow = !g.skipDraws() || now.Sub(g.lastBusy) <= 600*time.Millisecond || now.Sub(g.lastDraw) >= time.Second ||
+		g.np != nil || g.filterFocus // a text box: its cursor blinks
 	return nil
+}
+
+// skipDraws: on Linux the window stays on steady vsync (throttle explains why), so while nothing moves Draw repeats
+// the last picture instead of painting the helix again, which keeps an idle window cheap. Input and anything busy
+// (see throttle) paint again for 600 ms, and one picture a second is painted anyway, in case something changed on
+// its own.
+func (g *Game) skipDraws() bool {
+	return runtime.GOOS == "linux" && !g.opt.savePower && g.opt.shot == ""
+}
+
+// inputActive reports any key, mouse button, wheel or typed character this frame.
+func inputActive() bool {
+	if wx, wy := ebiten.Wheel(); wx != 0 || wy != 0 {
+		return true
+	}
+	if len(inpututil.AppendPressedKeys(nil)) > 0 || len(ebiten.AppendInputChars(nil)) > 0 {
+		return true
+	}
+	for _, b := range []ebiten.MouseButton{ebiten.MouseButtonLeft, ebiten.MouseButtonRight, ebiten.MouseButtonMiddle} {
+		if ebiten.IsMouseButtonPressed(b) {
+			return true
+		}
+	}
+	return false
 }
 
 func (g *Game) persist2() {

@@ -120,6 +120,7 @@ func main() {
 	if *showSet {
 		g.openSettings()
 	}
+	ebiten.SetScreenClearedEveryFrame(false) // Draw paints the whole window, and skips painting when nothing changed
 	err := ebiten.RunGameWithOptions(g, &ebiten.RunGameOptions{X11ClassName: wmClass, X11InstanceName: wmClass})
 	cleanupArchiveCache() // this run's temporary copies (archives, server files) go, and server connections close
 	if err != nil {
