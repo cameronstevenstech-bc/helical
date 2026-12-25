@@ -4,6 +4,8 @@ All notable changes, newest first. The same list is kept in `ROADMAP.md` under "
 
 ## 1.1.0-beta.3 (development)
 
+- **Filter presets** (native build; Cameron, 25 Dec): a ▾ button in the filter bar lists presets that fill in the usual file types of a kind: Pictures, Documents, Spreadsheets, Presentations, Audio, Video, Drawings, Archives, Scripts and code, Playlists (each row shows its patterns). A click replaces the filter; Shift-click adds the preset to it (Pictures + Video, say). Your own patterns can still be typed in the same form (`*.jpg;*.gif`). A fixed list, no editor.
+
 - **Several songs selected play one after the other** (native build; Cameron, 25 Dec): playing a song that is on the Select list with other songs plays them all in Select-list order from that song, with **Next** and Back as for a playlist, moving on when one ends. **Shift+→** and **Shift+←** are Next and Back (start of the track, or the one before) for a playlist or a selection; Help lists them.
 - **Colour is a palette icon** (native build; Cameron, 25 Dec): the word "Colour:" in the header is now a small palette icon by the Type, Size and Age buttons. Hovering says what it is; a click opens a caption box that explains the three ways of colouring and where the colours are listed. Any click or Esc closes it.
 

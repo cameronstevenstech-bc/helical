@@ -109,6 +109,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		g.drawCtx(screen)
 	}
 	g.drawColourInfo(screen)
+	g.drawFilterPresets(screen)
 	g.drawAbout(screen)
 	g.drawTip(screen)
 	g.regions, g.nextRegions = g.nextRegions, g.regions

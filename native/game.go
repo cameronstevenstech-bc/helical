@@ -161,6 +161,9 @@ type Game struct {
 	lastBusy    time.Time
 	idle        bool
 	colourInfo  bool       // the Colour caption box is open (colourinfo.go)
+	presetsOpen bool       // the filter's preset list is open (filterpresets.go)
+	presetsAt   [4]float64 // where the preset list is
+	filterBar   [4]float64 // where the filter bar is
 	colourAt    [4]float64 // where the Colour icon is
 	drawNow     bool       // Draw paints this frame; false repeats the last picture (skipDraws)
 	lastDraw    time.Time  // when Draw last painted
@@ -692,7 +695,7 @@ func (g *Game) animate(dt float64, now time.Time) bool {
 	if g.opsAnimate(dt, now) {
 		busy = true
 	}
-	if g.snapPending || g.toastUntil.After(now) || g.filterFocus || g.np != nil || g.set != nil || g.cm != nil || g.pasting != nil || g.scanFlat || g.about.auto || g.colourInfo {
+	if g.snapPending || g.toastUntil.After(now) || g.filterFocus || g.np != nil || g.set != nil || g.cm != nil || g.pasting != nil || g.scanFlat || g.about.auto || g.colourInfo || g.presetsOpen {
 		busy = true
 	}
 	return busy
@@ -743,7 +746,7 @@ func (g *Game) input(now time.Time) {
 	if g.aboutInput(now) {
 		return
 	}
-	if g.colourInfoInput() {
+	if g.colourInfoInput() || g.filterPresetsInput() {
 		return
 	}
 	if g.cm != nil {

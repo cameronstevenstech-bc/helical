@@ -15,6 +15,7 @@ import (
 func (g *Game) filterOpen() bool { return g.filterPin || g.filterFocus || g.filter != "" }
 
 func (g *Game) closeFilter() {
+	g.presetsOpen = false
 	g.setFilter("")
 	g.filterFocus, g.filterPin = false, false
 }
@@ -65,7 +66,8 @@ func (g *Game) drawFilterBar(dst *ebiten.Image) {
 	fh := 28 * u
 	fy := y + (bh-fh)/2
 	xw := 28 * u
-	fw := bw - 16*u - xw - 6*u
+	fw := bw - 16*u - 2*xw - 10*u // the field, then ▾ (presets) and ×
+	g.filterBar = [4]float64{x, y, bw, bh}
 	fx := x + 8*u
 	fillRRect(sub, fx, fy, fw, fh, 6*u, border)
 	fillRRect(sub, fx+u, fy+u, fw-2*u, fh-2*u, 5*u, color.NRGBA{2, 10, 22, 255})
@@ -88,6 +90,13 @@ func (g *Game) drawFilterBar(dst *ebiten.Image) {
 	}
 	if g.filterT > 0.6 {
 		g.addRegion(fx, fy, fw, fh, func() { g.filterFocus = true })
+		px := x + bw - 8*u - 2*xw - 4*u
+		g.btn(sub, px, fy, xw, fh, "", g.presetsOpen, false, false, func() { g.presetsOpen = !g.presetsOpen })
+		tc, ty := px+xw/2, fy+fh/2
+		fillPoly(sub, [][2]float64{{tc - 5*u, ty - 2.5*u}, {tc + 5*u, ty - 2.5*u}, {tc, ty + 3.5*u}}, colFg)
+		if g.mx >= px && g.mx < px+xw && g.my >= fy && g.my < fy+fh && !g.presetsOpen {
+			g.tip, g.tipX, g.tipY = "Presets: pictures, documents, audio…", px+xw/2, fy+fh+40*u
+		}
 		g.btn(sub, x+bw-8*u-xw, fy, xw, fh, "×", false, false, false, g.closeFilter)
 	}
 }
