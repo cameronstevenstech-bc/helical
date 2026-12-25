@@ -121,6 +121,7 @@ Already there or better: browse, previews (wider than Dolphin's), archives witho
 
 | Order | Feature | Notes |
 |---|---|---|
+| 1.1.1 or 1.2.0 | **Media keys** (Cameron, 25 Dec: "later, way later") | Play/pause, next and previous from the keyboard's media keys, for a playlist or a selection of songs (as Shift+Space and Shift+→/←). Linux first: register as an MPRIS player over D-Bus, which also shows Helical in KDE's media widget and lock screen; needs `github.com/godbus/dbus/v5` (BSD, pure Go), added by Cameron with `go get`. Windows (focused window is easy; in the background needs the system media controls) and macOS (Apple's media framework) are bigger, separate steps. |
 | 1.2 first | **Helix / List switch** | Header switch **Helix \| List**, Ctrl+1 / Ctrl+2 (Dolphin uses Ctrl+1–3 for its view modes). List = details table: Name, Size, Modified, Type; click a header to sort (this delivers sort options). Same cursor, selection, filter, panel, F9, F1. Both builds. **Open:** click behaviour in the list (suggested: single click selects, double-click/Enter opens) and remembered globally or per folder (suggested: global first). Later: Ctrl+3 icon grid with thumbnails. |
 | 1.2 | **Trash and Restore** | Linux: freedesktop Trash spec (plain files, no library). Windows: system call. macOS: awkward without cgo. Delete for good stays available (Shift+Delete), still asks. |
 | 1.2 | **Undo** the last operation | Paste, Move, Rename, New, Trash. |
