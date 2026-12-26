@@ -2,6 +2,10 @@
 
 All notable changes, newest first. The same list is kept in `ROADMAP.md` under "Done recently". Versions before 0.10.0 were prototypes and are not listed.
 
+## 1.0.0-rc.6 (release candidate)
+
+- **Fix: an idle window no longer keeps a processor busy** (native build, Linux; Cameron, 25 Dec: Helical was his busiest program at 68% of a thread). On Linux the window stays on steady vsync (changing the frame mode flashed the window on KWin), and it painted the whole helix every frame even when nothing moved. Now, while nothing moves, it repeats the last picture: any input or anything busy (loading, counting, music, a toast, an open menu, a text box) paints again at once and for 600 ms after, and one picture a second is painted anyway. Other systems already dropped to render-on-demand when idle; `-save-power` still does that on Linux.
+
 ## 1.0.0-rc.5 (release candidate)
 
 - **A real answer instead of "permission denied"** (native build, Linux; Cameron, 21 Dec): before Paste, Zip, New folder, New file or Rename writes into a folder, Helical checks that it can, and if not says why and what to do. *Nothing is mounted* at a folder under /mnt, /media or /run/media: it says the folder is an empty one on the main disk, and when a drive of that name is mounted somewhere else, says where with a **Go there** button (and, when /etc/fstab mounts it at the first place, how to use that). *A read-only drive*: says so, with the usual causes. *A folder or drive that belongs to someone else*: for FAT32, exFAT and NTFS drives, the uid=/gid= mount options to add; for other drives the `sudo chown` command; for system folders, to choose one in your home folder. *Your own read-only folder*: the `chmod u+w` command. Items skipped during a copy now say *too big for this drive (FAT32 holds up to 4 GB)*, *the drive is full*, *the drive is read-only* or *this drive does not accept that name* instead of the system's wording.

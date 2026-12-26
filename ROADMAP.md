@@ -1,10 +1,10 @@
 # Helical Browser Desktop — Roadmap
 
-Living list. Current release: **1.0.0-rc.5** (release candidate for 1.0.0). Order is a suggestion, not a commitment.
+Living list. Current release: **1.0.0-rc.6** (release candidate for 1.0.0). Order is a suggestion, not a commitment.
 
 ## Versions
 
-- **1.0.0** is this build, now at release candidate 1.0.0-rc.5 (developed from 0.13.0 through betas 1 to 7), once it has been tested and the reported problems are fixed (see "Path to 1.0.0"). It is local files only.
+- **1.0.0** is this build, now at release candidate 1.0.0-rc.6 (developed from 0.13.0 through betas 1 to 7), once it has been tested and the reported problems are fixed (see "Path to 1.0.0"). It is local files only.
 - **1.1 and later** add connecting to servers and duplicate detection, in the standard way: new features raise the minor number. Suggested numbers are in "Version 1.1 plan". The maintainer chooses them.
 - **2.0.0** is kept for a real breaking change (for example a change that stops saved state or command-line options from working). Nothing planned needs it.
 - **Branches.** `main` carries the work. Tag `v1.0.0` when it is ready. Then 1.1 work continues on `main`, and a `release/1.0` branch is cut only if 1.0 needs a fix while 1.1 is unfinished. Fixes made there are merged into `main`. Both builds share Go files, and each shared file must stay identical across both modules.
@@ -115,6 +115,7 @@ Before 1.1.0 work starts, Cameron decides: the SSH library dependency, the FTPS 
 
 ## Done recently
 
+- 1.0.0-rc.6 — an idle window no longer keeps a processor busy (native, Linux): it repeats the last picture until something changes.
 - 1.0.0-rc.5 — Helical says why it cannot write to a folder and what to do (native, Linux): nothing mounted (with Go there), read-only drive, owner, permissions; clearer reasons for skipped items.
 - 1.0.0-rc.4 — folder counts follow files moved in or out (both builds); F5 refreshes the open folder (native).
 - 1.0.0-rc.3 — the window opens wholly on one screen (native; the black strip and cut-off bottom with two screens of different sizes); Open refuses more script and program types (both builds).

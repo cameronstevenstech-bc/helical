@@ -67,6 +67,10 @@ func fillCircle(dst *ebiten.Image, cx, cy, r float64, c color.Color) {
 
 func (g *Game) Draw(screen *ebiten.Image) {
 	b := screen.Bounds()
+	if !g.drawNow && b.Dx() == g.drawW && b.Dy() == g.drawH {
+		return // nothing changed: the screen keeps the last picture (SetScreenClearedEveryFrame(false))
+	}
+	g.drawW, g.drawH, g.lastDraw = b.Dx(), b.Dy(), time.Now()
 	g.W, g.H = b.Dx(), b.Dy()
 	g.ensureBg()
 	g.nextRegions = g.nextRegions[:0]
