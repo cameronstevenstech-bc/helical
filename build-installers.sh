@@ -119,5 +119,5 @@ for arch in amd64 arm64; do
   echo "built $d-installer.zip"
 done
 
-for d in windows linux macos; do (cd "$OUT/$d" && sha256sum * > SHA256SUMS); done
+for d in windows linux macos; do [ -n "$(ls -A "$OUT/$d")" ] && (cd "$OUT/$d" && sha256sum * > SHA256SUMS); done # macOS is empty when its zips are left out
 echo "done: $OUT"

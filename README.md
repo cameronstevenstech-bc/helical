@@ -3,7 +3,7 @@
 A local file browser that shows the current folder as a 3D **helix**. Folders and files sit on a coil
 wound around a vertical trunk, and the coil spins as you scroll. Click a folder to enter it; click a file to open it
 with the OS default app. One Go binary, standard library only, no cgo, no external web requests (works offline).
-It runs as a **standalone desktop app** on Linux, Windows and macOS: no installer, runtime or server to set up.
+It runs as a **standalone desktop app** on Linux and Windows (macOS is planned for a later version, once it can be tested on a real Mac: about March 2027): no installer, runtime or server to set up.
 
 > **Status: release candidate for 1.0.** AI-generated code (built with Claude by csTechnologies). It is an independent personal project, provided as is; review it before relying on it. Planned next (servers over SFTP and FTPS, duplicate detection, and more) is in [`ROADMAP.md`](ROADMAP.md).
 
@@ -19,9 +19,11 @@ The videos show 1.0.0-rc.1, which looks and works the same as the current releas
 
 ## Download
 
-Get the latest release from the [Releases page](../../releases/latest). Choose the installer zip for your system (Windows, macOS or Linux); `packaging/INSTALLING.md` explains each one. It is free, MIT-licensed, works offline and sends nothing anywhere.
+Get the latest release from the [Releases page](../../releases/latest). Choose the installer zip for your system (Windows or Linux); `packaging/INSTALLING.md` explains each one. It is free, MIT-licensed, works offline and sends nothing anywhere.
 
-Windows and macOS builds are not code-signed, so those systems will show a warning the first time. Every release lists checksums and a build-provenance proof so you can check the files. To build it yourself, see **Build** below and `CONTRIBUTING.md`. Found a problem? [Open an issue](../../issues/new/choose). Security problems: see `SECURITY.md`.
+Windows builds are not code-signed, so Windows will show a warning the first time. Every release lists checksums and a build-provenance proof so you can check the files. To build it yourself, see **Build** below and `CONTRIBUTING.md`. Found a problem? [Open an issue](../../issues/new/choose). Security problems: see `SECURITY.md`.
+
+**macOS:** 1.0 has no macOS download. The code still builds on a Mac (see below), but no release is offered until it has been tested on a real one (planned for about March 2027).
 
 ## Native version (no browser needed)
 
@@ -33,8 +35,8 @@ See `native/README.md`. It trades the "standard library only" rule for one third
 Requires Go 1.22+.
 
 ```sh
-./build.sh -v 1.0.0-rc.6        # bash: -v version, -s skips tests
-pwsh ./build.ps1 -Version 1.0.0-rc.6 [-SkipTests]   # PowerShell 7, any OS
+./build.sh -v 1.0.0-rc.7        # bash: -v version, -s skips tests
+pwsh ./build.ps1 -Version 1.0.0-rc.7 [-SkipTests]   # PowerShell 7, any OS
 ```
 
 Both run `go vet` and `go test`, then for windows/linux/darwin × amd64/arm64 run `go vet` for that target and

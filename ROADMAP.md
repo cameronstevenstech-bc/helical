@@ -1,10 +1,10 @@
 # Helical Browser Desktop — Roadmap
 
-Living list. Current release: **1.0.0-rc.6** (release candidate for 1.0.0). Order is a suggestion, not a commitment.
+Living list. Current release: **1.0.0-rc.7** (release candidate for 1.0.0). Order is a suggestion, not a commitment.
 
 ## Versions
 
-- **1.0.0** is this build, now at release candidate 1.0.0-rc.6 (developed from 0.13.0 through betas 1 to 7), once it has been tested and the reported problems are fixed (see "Path to 1.0.0"). It is local files only.
+- **1.0.0** is this build, now at release candidate 1.0.0-rc.7 (developed from 0.13.0 through betas 1 to 7), once it has been tested and the reported problems are fixed (see "Path to 1.0.0"). It is local files only.
 - **1.1 and later** add connecting to servers and duplicate detection, in the standard way: new features raise the minor number. Suggested numbers are in "Version 1.1 plan". The maintainer chooses them.
 - **2.0.0** is kept for a real breaking change (for example a change that stops saved state or command-line options from working). Nothing planned needs it.
 - **Branches.** `main` carries the work. Tag `v1.0.0` when it is ready. Then 1.1 work continues on `main`, and a `release/1.0` branch is cut only if 1.0 needs a fix while 1.1 is unfinished. Fixes made there are merged into `main`. Both builds share Go files, and each shared file must stay identical across both modules.
@@ -56,6 +56,7 @@ Suggested order (the maintainer chooses the numbers; change the order if you lik
 |---|---|---|
 | 1.1.0-alpha.N | Storage-backend rework (local disk, archives behind one interface), no new features. Existing tests must pass unchanged. | The risky foundation, proven on its own before anything depends on it. |
 | 1.1.0 | **SFTP, full featured**: connect, browse, preview, copy in and out, then rename, delete, move, new folder and file, each verified. Host-key prompt. Session-only passwords. Connection list. Needs an approved SSH library decision. | Cameron's top priority protocol. |
+| About March 2027 | **macOS releases again** (Cameron, 27 Dec: macOS left out of 1.0) | Once Cameron's MacBook is running: build on a Mac (or GitHub's macOS machines when they are available), install from the installer, browse, preview, quit; then put the `native-macos` jobs back in `release.yml` and `ci.yml` (removed in rc.7; see git history) and stop removing the browser build's macOS files in the package step. The code, build-script branches and `packaging/macos-*.command` were kept. |
 | 1.2.0 | **FTPS, full featured** (explicit and implicit TLS, certificate always checked). Decide: own client on `crypto/tls` or an adopted library. | After SFTP has proved the backend design. |
 | 1.3.0 | **Duplicate detection and reporting** (row 8): same size first, then checksum; groups with where each copy lives; never deletes by itself. Reports can be saved. Runs on local folders first; remote folders only if hashing over the network proves acceptable. | Local-only and low-risk, so it can move ahead of FTPS on request. |
 
@@ -115,6 +116,7 @@ Before 1.1.0 work starts, Cameron decides: the SSH library dependency, the FTPS 
 
 ## Done recently
 
+- 1.0.0-rc.7 — macOS left out of 1.0 (Windows and Linux only) until it can be tested on a real Mac, about March 2027; rc.6 was never published.
 - 1.0.0-rc.6 — an idle window no longer keeps a processor busy (native, Linux): it repeats the last picture until something changes.
 - 1.0.0-rc.5 — Helical says why it cannot write to a folder and what to do (native, Linux): nothing mounted (with Go there), read-only drive, owner, permissions; clearer reasons for skipped items.
 - 1.0.0-rc.4 — folder counts follow files moved in or out (both builds); F5 refreshes the open folder (native).

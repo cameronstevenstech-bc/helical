@@ -2,6 +2,10 @@
 
 All notable changes, newest first. The same list is kept in `ROADMAP.md` under "Done recently". Versions before 0.10.0 were prototypes and are not listed.
 
+## 1.0.0-rc.7 (release candidate)
+
+- **macOS left out of 1.0** (Cameron, 27 Dec): releases are for Windows and Linux. The macOS programs were never run on a real Mac, and GitHub's macOS machines were unavailable for days (rc.6 could not be built). The release workflow no longer builds or packages macOS, and the CI no longer compile-checks it; the macOS code, build script branches and installer scripts stay, for when it can be tested on a real Mac (about March 2027). rc.6 was tagged but never published; rc.7 is rc.6 with this change.
+
 ## 1.0.0-rc.6 (release candidate)
 
 - **Fix: an idle window no longer keeps a processor busy** (native build, Linux; Cameron, 25 Dec: Helical was his busiest program at 68% of a thread). On Linux the window stays on steady vsync (changing the frame mode flashed the window on KWin), and it painted the whole helix every frame even when nothing moved. Now, while nothing moves, it repeats the last picture: any input or anything busy (loading, counting, music, a toast, an open menu, a text box) paints again at once and for 600 ms after, and one picture a second is painted anyway. Other systems already dropped to render-on-demand when idle; `-save-power` still does that on Linux.
