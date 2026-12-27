@@ -4,6 +4,8 @@ All notable changes, newest first. The same list is kept in `ROADMAP.md` under "
 
 ## 1.1.0-beta.3 (development)
 
+- **macOS left out for now** (Cameron, 27 Dec; as in 1.0.0-rc.7): releases are for Windows and Linux. The release workflow no longer builds or packages macOS, and the CI no longer compile-checks it. The macOS code and installer scripts stay, for when it can be tested on a real Mac (about March 2027).
+
 - **Filter presets** (native build; Cameron, 25 Dec): a ▾ button in the filter bar lists presets that fill in the usual file types of a kind: Pictures, Documents, Spreadsheets, Presentations, Audio, Video, Drawings, Archives, Scripts and code, Playlists (each row shows its patterns). A click replaces the filter; Shift-click adds the preset to it (Pictures + Video, say). Your own patterns can still be typed in the same form (`*.jpg;*.gif`). A fixed list, no editor.
 
 - **Several songs selected play one after the other** (native build; Cameron, 25 Dec): playing a song that is on the Select list with other songs plays them all in Select-list order from that song, with **Next** and Back as for a playlist, moving on when one ends. **Shift+→** and **Shift+←** are Next and Back (start of the track, or the one before) for a playlist or a selection; Help lists them.

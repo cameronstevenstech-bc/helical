@@ -1,5 +1,5 @@
-# Runs on every push to main and every pull request: vet and tests for both builds, a known-vulnerability check,
-# and a compile check of the native build on macOS (it needs cgo, so it cannot be cross-compiled).
+# Runs on every push to main and every pull request: vet and tests for both builds, and a known-vulnerability check.
+# (The macOS compile check was dropped with macOS itself, 27 Dec 2026; macOS is planned for a later version.)
 name: ci
 on:
   push:
@@ -46,16 +46,3 @@ jobs:
         run: |
           (cd native && go mod tidy)
           bash ./vulncheck.sh -q
-
-  native-macos:
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with: { go-version: stable, cache: false }
-      - name: Native build, vet and compile
-        working-directory: native
-        run: |
-          go mod tidy
-          go vet ./...
-          go build ./...

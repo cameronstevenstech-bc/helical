@@ -57,28 +57,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: "native-${{ matrix.name }}", path: "${{ matrix.keep }}", if-no-files-found: error }
 
-  native-macos:
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with: { go-version: stable, cache: false }
-      - name: Build the native version for macOS (Apple silicon and Intel)
-        working-directory: native
-        run: |
-          chmod +x ./*.sh
-          V="${RAW#v}"
-          ./build.sh -v "$V" -s
-      - uses: actions/upload-artifact@v4
-        with:
-          name: native-macos
-          path: |
-            native/dist/helical-native-darwin-*
-            native/dist/helical-native-macos-*-app.zip
-          if-no-files-found: error
-
   package:
-    needs: [browser, native-linux, native-macos]
+    needs: [browser, native-linux]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -101,6 +81,9 @@ jobs:
         with: { pattern: 'native-*', merge-multiple: true, path: native/dist }
       - name: Checksums for the programs
         run: |
+          # macOS is not offered in 1.0 (Cameron, 27 Dec 2026: planned for a later version): the browser build's macOS
+          # programs and app zips are left out of the release.
+          rm -f dist/helical-darwin-* dist/helical-macos-*
           chmod +x dist/helical-* native/dist/helical-native-* || true
           (cd dist && sha256sum helical-* > SHA256SUMS)
           (cd native/dist && sha256sum helical-native-* > SHA256SUMS)
@@ -114,7 +97,7 @@ jobs:
           mkdir release
           (cd dist && zip -q -j ../release/helical-binaries-$V.zip *)
           (cd native/dist && zip -q -j ../../release/helical-native-binaries-$V.zip *)
-          for os in windows linux macos; do (cd installers/$os && zip -q -j ../../release/helical-installers-$os-$V.zip *); done
+          for os in windows linux; do (cd installers/$os && zip -q -j ../../release/helical-installers-$os-$V.zip *); done
           (cd release && sha256sum helical-*.zip > SHA256SUMS.txt && cat SHA256SUMS.txt)
       - name: Build provenance (proves these files were built by this workflow)
         uses: actions/attest-build-provenance@v2
